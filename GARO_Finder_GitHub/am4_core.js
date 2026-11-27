@@ -1,8 +1,9 @@
 /**
- * GARO AM4 Core v2.3 — formulas tested against in-game charter times (2026-11)
+ * GARO AM4 Core v2.3.1 — formulas tested against in-game charter times (2026-11)
  * Flight time: calibrated so CI≈55–58 @ ~5850 km A340+10% → ~07:09–07:11
  * v2.1: kOfDistance boundary fix + contributionPaper cleanup (kDrop removed)
- * v2.3: VERSION bump only (no logic change); paxcargo A-check Realism multiplier fixed in paxcargo.html v2.4.1
+ * v2.3: VERSION bump for cache refresh after paxcargo A-check Realism fix
+ * v2.3.1: √N scaling for charter C/D cycle 2+ when N>10 (validated with GP's N=29 Realism test, 3% error)
  */
 (function (root) {
   'use strict';
@@ -68,11 +69,17 @@
     // calibration is Easy-mode: scale from the Easy paper value (raw, capped), then apply k_gm ONCE
     const paperEasy = contributionPaper(d, ci, Object.assign({}, opts, { realism: false }));
     // Empirical bases from GARO tests @ ~5990 km CI~58 (paper expected ~90–95)
+    // v2.3.1: √N scaling for cycle 2+ when N>10 (validated with GP's N=29 Realism test, 3% error)
+    //   N=10 → 220 (documented), N=29 → 220×√(29/10)=374.6 (GP measured ~386 Easy-equiv)
+    //   Cycle 1 does NOT scale with N (always ~45 regardless of group size)
     let base;
-    if (cycleIndex === 1) base = 45;
-    else if (n >= 10) base = 220;
-    else if (n >= 5) base = 115;
-    else base = 50;
+    if (cycleIndex === 1) {
+      base = 45;  // cycle 1: no N scaling
+    } else {
+      const tierBase = n >= 10 ? 220 : n >= 5 ? 115 : 50;
+      // Apply √(N/10) scaling for N>10 only (N=5-9 tier stays at 115, N<5 stays at 50)
+      base = n >= 10 ? tierBase * Math.sqrt(n / 10) : tierBase;
+    }
     // Scale by distance+CI via paper so 50 km / CI changes move C/D (ArchAngel)
     const ref = 92; // informe: C_papel ~90-93 (raw, no 0.875 drop) at ~5990 km, CI~58
     const scale = paperEasy.capped > 0 ? paperEasy.capped / ref : 1;
@@ -88,6 +95,7 @@
       cycleIndex: cycleIndex,
       nAircraft: n,
       realism: realism,
+      sqrtNScaling: cycleIndex > 1 && n >= 10,  // flag: √N applied
     };
   }
 
@@ -206,6 +214,6 @@
     selfTest: selfTest,
     normText: normText,
     searchAirports: searchAirports,
-    VERSION: '2.3' /* v2.3: no logic changes in core; bump for cache invalidation after paxcargo A-check Realism 2x fix */,
+    VERSION: '2.3.1' /* v2.3.1: √N scaling for charter C/D cycle 2+ when N>10 (GP's N=29 Realism test) */,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

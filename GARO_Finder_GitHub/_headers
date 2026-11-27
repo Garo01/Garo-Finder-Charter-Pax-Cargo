@@ -1,0 +1,13 @@
+# ============================================================================
+# Cloudflare Pages _headers — equivalente a netlify.toml [[headers]]
+# Formato:
+#   /patron
+#     Header-Name: value
+# ============================================================================
+
+/*.bin.gz
+  Content-Type: application/gzip
+  Cache-Control: public, max-age=86400
+
+/*.json
+  Cache-Control: public, max-age=3600

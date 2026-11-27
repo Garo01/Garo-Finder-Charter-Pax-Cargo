@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<!-- GARO Charter Finder v2.1.3 — change the version ONLY when the code changes (APP_VERSION below, am4_core.js VERSION and the ?v= of the script tags; see VERSION.txt) -->
+<!-- GARO Charter Finder v2.1.4 — change the version ONLY when the code changes (APP_VERSION below, am4_core.js VERSION and the ?v= of the script tags; see VERSION.txt) -->
 <title>GARO Charter Finder</title>
 <link rel="icon" type="image/png" href="garo_logo.png"/>
-<script src="am4_core.js?v=2.3"></script>
+<script src="am4_core.js?v=2.3.1"></script>
 <style>
 :root{--bg:#05010a;--card:#0c0618;--panel:#100820;--line:#2a1050;--cyan:#22d3ee;--mag:#e879f9;--t:#e8f0ff;--m:#9b8ec4;
 --grad:linear-gradient(135deg,#22d3ee,#a855f7,#e879f9);--glow:0 0 14px rgba(34,211,238,.22)}
@@ -131,7 +131,7 @@ body.planOn .plan-col{display:table-cell}
     </div>
   </div>
   <div class="hdr">
-    <span class="ver-badge" id="verBadge">v2.1.3</span>
+    <span class="ver-badge" id="verBadge">v2.1.4</span>
     <a class="nav" href="paxcargo.html" style="background:linear-gradient(135deg,#22d3ee,#a855f7);color:#0a0414;border:none;padding:8px 14px;font-weight:800;box-shadow:0 0 14px rgba(34,211,238,.35)">✈ Pax / Cargo Finder</a>
     <button type="button" id="btnZai" class="grok" style="border:none;cursor:pointer">✦ Z.ai</button>
     <button type="button" id="btnLang">ES</button>
@@ -176,7 +176,8 @@ body.planOn .plan-col{display:table-cell}
         <div class="ctrl"><label>Min km</label><input id="minD" type="number" value="100" min="100" placeholder="auto"/></div>
         <div class="ctrl"><label>Max km</label><input id="maxD" type="number" value="5999"/></div>
         <div class="ctrl"><label id="lCyc">Cycles/prog</label><input id="cycles" type="number" value="10" min="2" max="10" step="2" title="Game program 2–10"/></div>
-        <div class="ctrl"><label id="lGrp">Launch group</label><select id="grpN"><option value="10">≥10 together</option><option value="5" selected>5–9 together</option><option value="1">&lt;5 (1–4)</option></select></div>
+        <div class="ctrl"><label id="lGrp">Launch group</label><select id="grpN"><option value="10">≥10 together</option><option value="5" selected>5–9 together</option><option value="1">&lt;5 (1–4)</option><option value="custom">Custom N</option></select></div>
+        <div class="ctrl hide" id="customNBox"><label>Exact N</label><input id="customN" type="number" value="10" min="1" max="50"/></div>
         <div class="ctrl"><label id="lRepMin" title="Show only routes whose demand sustains 20 cycles at this reputation or higher (Rep column ≥ this value). Empty = all routes.">Min rep % (filter)</label><input id="repMin" type="number" value="" min="0" max="100" placeholder="all"/></div>
         <div class="ctrl"><label>Mode</label><select id="realism"><option value="0">Easy</option><option value="1">Realism</option></select></div>
         <div class="chk"><input type="checkbox" id="useTgt"/> <span id="lUseTgt" title="Each route gets the CI that gives this flight time (see CI column)">Target time → auto CI</span></div>
@@ -244,7 +245,7 @@ body.planOn .plan-col{display:table-cell}
 </aside>
 </div>
 <script>
-const APP_VERSION='2.1.3'; /* v2.1.3: +10% speed, fuel mod, co2 mod, 4x speed movidos a Advanced settings; min distance default 100km (AM4Help); fuel/CO2 defaults unificados con Pax (1000/120); costFlight aplica fuelMod/co2Mod; speedBase aplica fourx. Also update: header comment, am4_core.js VERSION, ?v= of the <script> tags (see VERSION.txt) */
+const APP_VERSION='2.1.4'; /* v2.1.4: Custom N input for launch group (√N C/D scaling for N>10, validated with GP's N=29 Realism test). am4_core.js v2.3.1 has the √N formula. Also update: header comment, am4_core.js VERSION, ?v= of the <script> tags (see VERSION.txt) */
 const IMG='https://cdn.jsdelivr.net/gh/abc8747/am4@master/am4/assets/img/aircraft/';
 let LANG='en', ALL=[], ORIGINS=[], DEMAND={}, BEST=[], AIR_BY={}, DEST_POOL=[];
 let planeIdx=-1, engIdx=0, SELECTED=[], DEST_FILTER=[], rows=[], sortKey='capScore', sortAsc=false;
@@ -354,17 +355,31 @@ function capScore(dy,dj,cap,cyc,rep,hOneWay){
 }
 
 function progLen(){const v=numOr($('cycles').value,10);return Math.max(2,Math.min(10,2*Math.round(v/2)))} /* programs: 2,4,6,8,10 cycles */
+/* v2.1.4: resolve launch group N — if 'custom' selected, use the exact number input */
+function launchN(){
+  const g=+$('grpN').value;
+  if($('grpN').value==='custom'){
+    const cn=Math.max(1,Math.floor(numOr($('customN').value,10)));
+    return cn;
+  }
+  return g||5;
+}
+/* toggle custom N input visibility */
+function syncCustomN(){
+  const isCustom=$('grpN').value==='custom';
+  const box=$('customNBox'); if(box) box.classList.toggle('hide',!isCustom);
+}
 /* weekly C/D per aircraft: programs of P cycles back to back (each restarts at cycle 1), leftover even cycles as a shorter program */
 function cdWeekAll(d,ci,realism,nWeek){
-  const n=+$('grpN').value||5,P=progLen();
+  const n=launchN(),P=progLen();
   if(!window.GARO_AM4) return {total:0,nprog:0};
   let left=Math.max(0,Math.floor(nWeek)),total=0,nprog=0;
   while(left>=2){const len=Math.min(P,left-(left%2));if(len<2)break;total+=GARO_AM4.contributionCharterProgram(d,ci,len,n,{realism}).perAcProgram;left-=len;nprog++}
   return {total:Math.round(total*10)/10,nprog:nprog};
 }
 function cdProg(d,ci,realism){
-  // 1 a/c per route; tier = simultaneous launch group (>=10 / 5-9 / <5), not multi-a/c on the same route
-  const n=+$('grpN').value||5, cyc=progLen();
+  // 1 a/c per route; tier = simultaneous launch group (>=10 / 5-9 / <5 / custom N), not multi-a/c on the same route
+  const n=launchN(), cyc=progLen();
   if(window.GARO_AM4){const p=GARO_AM4.contributionCharterProgram(d,ci,cyc,n,{realism});return{week:p.perAcProgram,cyc:p.perAcAvg}}
   const k=realism?1.5:1,c1=45*k,c2=115*k; // n>=5 tier
   const week=c1+c2*(cyc-1);return{week:Math.round(week*10)/10,cyc:Math.round(week/cyc*10)/10};
@@ -723,7 +738,9 @@ $('btnCsv').onclick=()=>{
 function syncPlan(){const on=$('planOn').checked;document.body.classList.toggle('planOn',on);document.querySelectorAll('.planin').forEach(e=>e.classList.toggle('hide',!on));if(rows.length)doSearch()}
 $('planOn').onchange=syncPlan;['planDeps','planAc','planRep'].forEach(id=>$(id).onchange=()=>{if(rows.length)doSearch()});
 $('useTgt').onchange=syncTgt;$('tgtTime').oninput=()=>{updateAuto();scheduleSearch()};$('bonus').addEventListener('change',()=>{if(planeIdx>=0)showSel();if($('useTgt').checked)updateAuto()});
-$('cycles').onchange=$('repMin').onchange=$('minD').onchange=$('maxD').onchange=$('ci').onchange=$('grpN').onchange=$('bonus').onchange=()=>{renderBest();scheduleSearch()};
+$('cycles').onchange=$('repMin').onchange=$('minD').onchange=$('maxD').onchange=$('ci').onchange=$('grpN').onchange=$('bonus').onchange=()=>{syncCustomN();renderBest();scheduleSearch()};
+/* v2.1.4: custom N input triggers re-search */
+if($('customN')){$('customN').addEventListener('change',()=>{renderBest();scheduleSearch()});$('customN').addEventListener('input',()=>{renderBest();scheduleSearch()});}
 $('realism').onchange=()=>{renderBest();if(planeIdx>=0)showSel();if($('useTgt').checked)updateAuto();scheduleSearch()};
 /* v2.1.3: mods event listeners */
 ['fuelMod','co2Mod','fourx'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>{if(planeIdx>=0)showSel();scheduleSearch()})});
@@ -776,7 +793,7 @@ loadAll();
 </div>
 <script>
 const ZAI_HIST=[];
-const ZAI_SYS = "You are the GARO Charter Finder AI assistant for Airline Manager 4 (AM4). You help users with: charter route planning (Y+J pax, contribution-based scoring), aircraft selection for charter, CI calibration, capacity scoring, and how to use the GARO Charter Finder tool. Be concise and practical. The tool is at v"+(typeof APP_VERSION!=='undefined'?APP_VERSION:'2.1.3')+". Answer in the user's language (detect from their message).";
+const ZAI_SYS = "You are the GARO Charter Finder AI assistant for Airline Manager 4 (AM4). You help users with: charter route planning (Y+J pax, contribution-based scoring), aircraft selection for charter, CI calibration, capacity scoring, and how to use the GARO Charter Finder tool. Be concise and practical. The tool is at v"+(typeof APP_VERSION!=='undefined'?APP_VERSION:'2.1.4')+". Answer in the user's language (detect from their message).";
 function zaiAdd(role,text){
   const m=document.createElement('div');
   m.className='zai-msg '+role;

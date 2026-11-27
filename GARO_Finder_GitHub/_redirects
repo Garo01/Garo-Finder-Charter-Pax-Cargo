@@ -1,0 +1,13 @@
+# ============================================================================
+# Cloudflare Pages _redirects — equivalente a netlify.toml [[redirects]]
+# Formato: source  destination  status
+#   status 200 = rewrite (sirve el contenido sin cambiar la URL visible)
+#   status 301 = redirect permanente (cambia la URL en el navegador)
+#
+# NOTA: NO incluimos /api/chat aquí. Cloudflare Pages Functions ya sirve
+#       functions/api/chat.js automáticamente en /api/chat.
+# ============================================================================
+
+/charter    /index.html    200
+/pax        /paxcargo.html 200
+/cargo      /paxcargo.html 200

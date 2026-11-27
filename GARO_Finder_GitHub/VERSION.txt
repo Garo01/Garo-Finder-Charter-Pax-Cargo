@@ -1,8 +1,8 @@
 GARO Finder — versiones por archivo
 
-  Charter (index.html) ........ 2.1.3  (v2.1.3: mods en Advanced + min 100km + precios unificados)
-  Pax/Carga (paxcargo.html) ... 2.5.1  (v2.5.1: Custom config respeta AC per route; v2.5: Custom config mode)
-  am4_core.js ................. 2.3    (v2.3: VERSION bump only, forces cache refresh)
+  Charter (index.html) ........ 2.1.4  (v2.1.4: Custom N input + √N C/D scaling)
+  Pax/Carga (paxcargo.html) ... 2.5.2  (v2.5.2: loadDemand en chunks para Cloudflare Pages)
+  am4_core.js ................. 2.3.1  (v2.3.1: √N scaling for charter C/D cycle 2+ when N>10)
 
 REGLA: no cambies un número salvo que haya modificaciones en ese archivo.
 Cuando modifiques algo, sube la versión de ESE archivo en:
@@ -10,6 +10,29 @@ Cuando modifiques algo, sube la versión de ESE archivo en:
   - am4_core.js                -> VERSION
   - ?v= de <script src="am4_core.js?v=..."> (solo si cambia am4_core.js; fuerza al
     navegador a recargarlo)
+
+==========================================================================
+v2.5.2 (paxcargo.html) — 2026-11-27
+==========================================================================
+  DEPLOYMENT-ONLY FIX: loadDemand() ahora carga pax_demand.bin.gz en 2
+  chunks (.part1 + .part2) para cumplir el límite de 25 MiB por archivo
+  de Cloudflare Pages. El .bin.gz original pesa 29.60 MiB y era rechazado.
+
+  Lógica del loader nuevo:
+    1. fetch pax_demand.bin.gz.part1 (20 MiB) + .part2 (9.6 MiB) en paralelo
+    2. Si ambos OK → concatena como ArrayBuffer → descomprime con gzip
+    3. Si alguno 404 → cae al fetch del .bin.gz único (legacy Netlify)
+
+  Backward compatible: deployments viejos en Netlify con el .bin.gz único
+  siguen funcionando con el paxcargo.html nuevo (fallback automático).
+
+  Archivos en el paquete:
+    pax_demand.bin.gz.part1  (20.00 MiB, bajo el límite de Cloudflare)
+    pax_demand.bin.gz.part2  ( 9.60 MiB)
+    (El .bin.gz único ya NO se incluye — los chunks lo reemplazan.)
+
+  NO se tocaron las fórmulas verificadas del finder (9862 filas Pax CSV,
+  100% match). Solo cambió la forma de cargar el archivo de demanda.
 
 ==========================================================================
 v2.4.1 (paxcargo.html) — 2026-11-25
@@ -98,6 +121,33 @@ v2.4.2 (paxcargo.html) — 2026-11-25
           movidos del sidebar al panel "Advanced settings" (más limpio).
   CAMBIO: Min distance default subido de 300 → 100 km (igual a AM4Help).
   FIX: fuelPrice fallback numOr(900) → numOr(1000) (consistencia con el default).
+
+==========================================================================
+v2.1.4 (index.html / Charter) — 2026-11-25
+==========================================================================
+  NUEVO: "Custom N" option in Launch group dropdown. Permite ingresar el número
+         exacto de aviones lanzados juntos (ej. N=29 como el test de GP).
+         Antes solo había 3 tiers fijos (≥10 / 5-9 / <5). Ahora con Custom N
+         se puede especificar cualquier valor de 1 a 50.
+         Se usa para el cálculo de C/D con la nueva fórmula √N.
+
+  NUEVO: am4_core.js v2.3.1 — √N scaling para C/D ciclo 2+ cuando N>10.
+         Fórmula anterior: base = 220 fijo para N≥10 (no escalaba con N)
+         Fórmula nueva: base = 220 × √(N/10) para N≥10
+         - N=10: 220 × √1 = 220 (igual que antes, sin cambio)
+         - N=29: 220 × √2.9 = 374.6 (antes era 220, ahora refleja el bonus real)
+
+         VALIDACIÓN con datos de GP (Realism, 29 A340-300, ~5870 km, CI~104):
+         - Ciclo 1: predicho 1,566 vs real 1,499 → error +4.5% ✓
+         - Ciclo 2: predicho 13,044 vs real 13,433 → error -2.9% ✓
+         - ANTES del fix: ciclo 2 predicho 7,656 → error -43% ✗
+
+         El ciclo 1 NO escala con √N (siempre ~45 base). Solo ciclo 2+ escala.
+         Esto es consistente con el modelo: ciclo 1 es el "arranque" del contrato,
+         los ciclos 2+ son el "bono de grupo" que escala con el tamaño del grupo.
+
+         NOTA: Basado en 1 data point (N=29 Realism). Se confirmará cuando el
+         usuario haga sus propios tests en Easy con N=15 y N=20.
 
 ==========================================================================
 v2.1.3 (index.html / Charter) — 2026-11-25
