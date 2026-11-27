@@ -4,7 +4,9 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>GARO Pax / Cargo Finder</title>
-<script src="am4_core.js?v=20261103b"></script>
+<link rel="icon" type="image/png" href="garo_logo.png"/>
+<!-- GARO Pax/Cargo Finder v2.5.1 — change the version ONLY when the code changes (APP_VERSION below, am4_core.js VERSION and the ?v= of the script tags; see VERSION.txt) -->
+<script src="am4_core.js?v=2.3"></script>
 <style>
 :root{--bg:#05010a;--card:#0c0618;--panel:#100820;--line:#2a1050;--cyan:#22d3ee;--mag:#e879f9;--t:#e8f0ff;--m:#9b8ec4;
 --grad:linear-gradient(135deg,#22d3ee,#a855f7,#e879f9);--ok:#4ade80;--warn:#fbbf24}
@@ -19,6 +21,30 @@ header{display:flex;justify-content:space-between;align-items:center;padding:10p
 .hdr a,.hdr button{background:#1a0a30;border:1px solid var(--line);color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:.72rem;font-weight:600;cursor:pointer;margin-left:6px}
 .hdr a.grok{background:var(--grad);border:none;color:#0a0414}
 .hdr a.nav{border-color:var(--cyan);color:var(--cyan)}
+.ver-badge{display:inline-block;background:var(--grad);color:#0a0414;font-size:.6rem;font-weight:800;padding:1px 7px;border-radius:999px;margin-left:8px;vertical-align:middle;letter-spacing:.02em}
+/* Z.ai chat widget */
+#zai-fab{position:fixed;bottom:18px;right:18px;width:54px;height:54px;border-radius:50%;background:var(--grad);border:none;color:#0a0414;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 18px rgba(168,85,247,.5);z-index:9998;transition:transform .2s}
+#zai-fab:hover{transform:scale(1.08)}
+#zai-panel{position:fixed;bottom:80px;right:18px;width:340px;max-width:calc(100vw - 36px);height:480px;max-height:calc(100vh - 100px);background:var(--card);border:1px solid var(--cyan);border-radius:14px;display:none;flex-direction:column;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,.6)}
+#zai-panel.open{display:flex}
+#zai-head{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--grad);color:#0a0414;border-radius:14px 14px 0 0;font-weight:800;font-size:.85rem}
+#zai-head .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e}
+#zai-head .close{margin-left:auto;background:rgba(10,4,20,.3);border:none;color:#0a0414;font-size:1.1rem;cursor:pointer;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#zai-msgs{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:.8rem}
+.zai-msg{padding:8px 11px;border-radius:10px;max-width:85%;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.zai-msg.user{background:var(--grad);color:#0a0414;align-self:flex-end}
+.zai-msg.bot{background:#080414;border:1px solid var(--line);color:var(--t);align-self:flex-start}
+.zai-msg.sys{background:rgba(251,191,36,.15);border:1px solid var(--warn);color:var(--warn);font-size:.72rem;text-align:center;align-self:center;max-width:90%}
+#zai-form{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+#zai-input{flex:1;background:#080414;border:1px solid var(--line);color:var(--t);padding:8px 10px;border-radius:8px;font-size:.8rem}
+#zai-input:focus{outline:none;border-color:var(--cyan)}
+#zai-send{background:var(--grad);border:none;color:#0a0414;padding:0 14px;border-radius:8px;cursor:pointer;font-weight:800;font-size:.8rem}
+#zai-send:disabled{opacity:.5;cursor:default}
+.zai-typing{display:inline-flex;gap:3px;align-items:center}
+.zai-typing span{width:6px;height:6px;border-radius:50%;background:var(--m);animation:zaiBounce 1s infinite}
+.zai-typing span:nth-child(2){animation-delay:.15s}
+.zai-typing span:nth-child(3){animation-delay:.3s}
+@keyframes zaiBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
 .tabs{display:flex;gap:6px;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--line)}
 .tabs button{background:transparent;border:1px solid var(--line);color:var(--m);padding:6px 16px;border-radius:999px;cursor:pointer;font-weight:700}
 .tabs button.on{background:var(--grad);color:#0a0414;border:none}
@@ -77,6 +103,9 @@ button.btn.sec{background:#1a1030;color:var(--t);border:1px solid var(--line)}
 .tag{display:inline-block;padding:0 4px;border-radius:3px;font-size:.55rem;font-weight:700;margin-right:2px}
 .tag.s{background:#0e3a4a;color:#67e8f9}.tag.f{background:#3b2f1e;color:#fcd34d}.tag.c{background:#1f3d2a;color:#6ee7b7}
 .ac-big{font-size:1.25rem;font-weight:800;color:var(--mag);line-height:1}
+.route-notice{margin-top:5px;padding:5px 9px;border-radius:6px;font-size:.66rem;line-height:1.45;color:var(--cyan);
+  background:rgba(34,211,238,.06);border:1px solid rgba(34,211,238,.2);max-width:560px}
+.route-notice .dim{color:var(--m)}
 .route-block{margin:8px 0 6px;padding:8px 10px;background:#080414;border:1px solid var(--line);border-radius:8px}
 .route-title{font-size:.9rem;font-weight:700;color:var(--cyan)}
 .route-stop{font-size:.8rem;color:var(--mag);margin-top:3px}
@@ -95,6 +124,8 @@ button.btn.sec{background:#1a1030;color:var(--t);border:1px solid var(--line)}
 .ac-lbl{font-size:.65rem;color:var(--m)}
 .ac-tpd{font-size:.7rem;color:var(--cyan);margin-top:2px}
 @media(max-width:800px){.card-mid{grid-template-columns:1fr}}
+.btn-max.on{background:var(--cyan);color:#0a0414}
+.lang-note{font-size:.6rem;color:var(--m);margin-top:6px}
 
 
 
@@ -111,8 +142,9 @@ button.btn.sec{background:#1a1030;color:var(--t);border:1px solid var(--line)}
     </div>
   </div>
   <div class="hdr">
+    <span class="ver-badge" id="verBadge">v2.5.1</span>
     <a class="nav" href="index.html">← Charter</a>
-    <a class="grok" href="https://grok.x.ai/" target="_blank" rel="noopener">✦ Grok AI</a>
+    <button type="button" id="btnZai" class="grok" style="border:none;cursor:pointer">✦ Z.ai</button>
     <button type="button" id="btnLang">ES</button>
   </div>
 </header>
@@ -135,12 +167,10 @@ button.btn.sec{background:#1a1030;color:var(--t);border:1px solid var(--line)}
       <button type="button" id="btnClearAc" title="Clear aircraft" style="background:#1a0a30;border:1px solid var(--line);color:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font-weight:800;flex-shrink:0">✕</button>
     </div>
     <div id="engList" style="margin-top:6px"></div>
-    <label class="lbl" style="margin-top:8px">+10% speed</label>
-    <select id="bonus"><option value="0">No</option><option value="1" selected>Yes</option></select>
   </div>
 
   <h3 id="lHub">Origin</h3>
-  <div class="rel"><input id="hubSearch" placeholder="ICAO / city" autocomplete="off"/><div class="drop" id="hubDrop"></div></div>
+  <div class="rel"><input id="hubSearch" placeholder="ICAO · IATA · city · country" autocomplete="off"/><div class="drop" id="hubDrop"></div></div>
   <div class="chips" id="hubChips"></div>
 
   <h3 id="lDest">Destination</h3>
@@ -149,7 +179,7 @@ button.btn.sec{background:#1a1030;color:var(--t);border:1px solid var(--line)}
     <button type="button" data-dest="specific" id="destSpec">Specific</button>
   </div>
   <div id="destBox" class="hide">
-    <div class="rel"><input id="destSearch" placeholder="Filter dest…" autocomplete="off"/><div class="drop" id="destDrop"></div></div>
+    <div class="rel"><input id="destSearch" placeholder="ICAO · IATA · city · country" autocomplete="off"/><div class="drop" id="destDrop"></div></div>
     <div class="chips" id="destChips"></div>
   </div>
 
@@ -165,9 +195,9 @@ button.btn.sec{background:#1a1030;color:var(--t);border:1px solid var(--line)}
     <div><label class="lbl">Max</label><input id="maxT" type="number" step="0.1" placeholder="—"/></div>
   </div>
 
-  <h3>AC per route</h3>
+  <h3 title="Optional maximum of aircraft per route. Empty = like AM4Help: an aircraft is added only while each one would be completely full of the top-priority class.">AC per route</h3>
   <div class="row2">
-    <input id="acPer" type="number" min="1" placeholder="Auto"/>
+    <input id="acPer" type="number" min="1" placeholder="auto"/>
     <button type="button" class="btn-max" id="btnAcMax">Maximise</button>
   </div>
 
@@ -175,8 +205,7 @@ button.btn.sec{background:#1a1030;color:var(--t);border:1px solid var(--line)}
   <div class="row2">
     <select id="tpd">
       <option value="0">Maximise</option>
-      <option value="8">8</option><option value="6">6</option><option value="4">4</option>
-      <option value="3">3</option><option value="2">2</option><option value="1">1</option>
+<option value="24">24</option><option value="23">23</option><option value="22">22</option><option value="21">21</option><option value="20">20</option><option value="19">19</option><option value="18">18</option><option value="17">17</option><option value="16">16</option><option value="15">15</option><option value="14">14</option><option value="13">13</option><option value="12">12</option><option value="11">11</option><option value="10">10</option><option value="9">9</option><option value="8">8</option><option value="7">7</option><option value="6">6</option><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option>
     </select>
     <button type="button" class="btn-max" id="btnTpdMax">Maximise</button>
   </div>
@@ -200,7 +229,16 @@ button.btn.sec{background:#1a1030;color:var(--t);border:1px solid var(--line)}
     <option value="J">J Only</option>
     <option value="F">F Only</option>
     <option value="spread">Spread</option>
+    <option value="custom">Custom (my config)</option>
   </select>
+  <div id="customCfg" class="hide" style="margin-top:6px">
+    <div class="row2">
+      <div><label class="lbl">Seats Y</label><input id="cfgYcustom" type="number" min="0" placeholder="0"/></div>
+      <div><label class="lbl">Seats J</label><input id="cfgJcustom" type="number" min="0" placeholder="0"/></div>
+    </div>
+    <div style="margin-top:4px"><label class="lbl">Seats F</label><input id="cfgFcustom" type="number" min="0" placeholder="0"/></div>
+    <div class="note-mini" id="customCfgNote" style="margin-top:3px;color:var(--m);font-size:.6rem">Y + 2×J + 3×F ≤ capacity</div>
+  </div>
 
   <h3>Sort</h3>
   <div class="seg">
@@ -213,27 +251,49 @@ button.btn.sec{background:#1a1030;color:var(--t);border:1px solid var(--line)}
     <label class="lbl">Game mode</label>
     <select id="realism"><option value="0">Easy</option><option value="1">Realism</option></select>
     <label class="lbl" style="margin-top:6px">Fuel price</label>
-    <input id="fuelPrice" type="number" value="1100"/>
+    <input id="fuelPrice" type="number" value="1000"/>
     <label class="lbl" style="margin-top:6px">CO₂ price</label>
-    <input id="co2Price" type="number" value="200"/>
+    <input id="co2Price" type="number" value="120"/>
     <label class="lbl" style="margin-top:6px">Pax load</label>
     <input id="paxLoad" type="number" value="0.99" step="0.01" min="0" max="1"/>
-    <label class="lbl" style="margin-top:6px">Max A/C filter</label>
+    <label class="lbl" style="margin-top:6px">Cargo load</label>
+    <input id="cargoLoad" type="number" value="0.99" step="0.01" min="0" max="1"/>
+    <label class="lbl" style="margin-top:6px">Loss tolerance</label>
+    <input id="lossTol" type="number" value="0" step="0.01" min="0" max="1"/>
+    <label class="lbl" style="margin-top:8px;display:flex;gap:6px;align-items:center"><input id="incl24" type="checkbox" style="width:auto"/> <span id="incl24Txt">Include flights exceeding 24hr</span></label>
+    <label class="lbl" style="margin-top:10px;color:#fff">Training</label>
+    <div class="row2"><div><label class="lbl">Fuel (0-3)</label><input id="trFuel" type="number" value="0" min="0" max="3"/></div><div><label class="lbl">CO₂ (0-5)</label><input id="trCo2" type="number" value="0" min="0" max="5"/></div></div>
+    <div class="row2"><div><label class="lbl">Repair (0-5)</label><input id="trRepair" type="number" value="0" min="0" max="5"/></div><div><label class="lbl">Wear (0-5)</label><input id="trWear" type="number" value="0" min="0" max="5"/></div></div>
+    <div class="row2"><div><label class="lbl">Large (0-6)</label><input id="trLarge" type="number" value="0" min="0" max="6"/></div><div><label class="lbl">Heavy (0-6)</label><input id="trHeavy" type="number" value="0" min="0" max="6"/></div></div>
+    <label class="lbl" style="margin-top:10px;color:#fff">Mods</label>
+    <label class="lbl" style="margin-top:6px">+10% speed</label>
+    <select id="bonus"><option value="0" selected>No</option><option value="1">Yes</option></select>
+    <label class="lbl" style="margin-top:6px">Fuel mod (-10%)</label>
+    <select id="fuelMod"><option value="0" selected>No</option><option value="1">Yes</option></select>
+    <label class="lbl" style="margin-top:6px">CO₂ mod (-10%)</label>
+    <select id="co2Mod"><option value="0" selected>No</option><option value="1">Yes</option></select>
+    <label class="lbl" style="margin-top:6px" title="Game boost: aircraft fly 4 times faster">4x speed (boost)</label>
+    <select id="fourx"><option value="0" selected>No</option><option value="1">Yes</option></select>
+    <label class="lbl" style="margin-top:10px">Max A/C filter</label>
     <input id="maxAc" type="number" value="50" min="1"/>
+    <label class="lbl" style="margin-top:6px">Trips/day cap (optional)</label>
+    <input id="tpdCap" type="number" min="1" placeholder="—"/>
+    <label class="lbl" style="margin-top:6px">Cargo price unit (lbs)</label>
+    <input id="cargoUnit" type="number" min="1" value="100"/>
   </div>
 </aside>
 <main class="main">
   <div class="toolbar">
-    <button type="button" class="btn" id="btnSearch">Search routes</button>
-    <button type="button" class="btn sec" id="btnCsv">CSV</button>
+    <button type="button" class="btn sec" id="btnCsv">Download CSV</button>
     <span class="stats" id="stats">Select aircraft + origin</span>
   </div>
   <div class="cards" id="cards"><div class="empty">Results appear here</div></div>
 </main>
 </div>
 <script>
+const APP_VERSION='2.5.1'; /* v2.5.1: Fix — Custom config mode now respects AC per route (acCap). Before, custom mode showed acNeed up to 13 when user set AC=4. Now caps at acCap and skips routes that can't be served. Also update: header comment, am4_core.js VERSION, ?v= of the <script> tags (see VERSION.txt) */
 const IMG='https://cdn.jsdelivr.net/gh/abc8747/am4@master/am4/assets/img/aircraft/';
-let MODE='pax', LANG='en', DEST_MODE='any', SORT='dayAc';
+let MODE='pax', LANG='en', DEST_MODE='any', SORT='dayAc', ALIGN=false;
 let ALL=[], AIRPORTS=[], AIR_BY={}, ICAO_IDX={}, DEM_BUF=null, AP_COUNT=3907;
 let planeIdx=-1, engIdx=0, SELECTED=[], DEST_FILTER=[], rows=[];
 const $=id=>document.getElementById(id);
@@ -242,15 +302,39 @@ const money=n=>{if(!isFinite(n))return'—';return '$'+Math.round(n).toLocaleStr
 const pairKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 
 /** Correct haversine (tested) */
+function cityLabel(a){
+  if(!a) return '';
+  const n=(a.name||'').trim(), c=(a.city||'').trim();
+  // prefer short name (usually city) over "... Airport"
+  if(n && !/airport|international|regional/i.test(n)) return n;
+  if(c) return c.replace(/\s*(International\s*)?Airport$/i,'').trim() || c;
+  return n || c || a.icao || '';
+}
 function hav(lat1,lon1,lat2,lon2){
   const R=6371, p=Math.PI/180;
   const a=0.5-Math.cos((lat2-lat1)*p)/2+Math.cos(lat1*p)*Math.cos(lat2*p)*(1-Math.cos((lon2-lon1)*p))/2;
   return 2*R*Math.asin(Math.sqrt(Math.min(1,Math.max(0,a))));
 }
-function speedRatio(ci){ci=Math.max(0,Math.min(200,+ci||200));return Math.max(0.35,Math.min(1,0.642+0.00179*ci))}
-function flightHours(km,v,ci){const vp=v*speedRatio(ci);return vp>0?km/vp:99}
-function fmtTime(h){if(!isFinite(h)||h<=0)return'—';const hh=Math.floor(h),mm=Math.min(59,Math.round((h-hh)*60));return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':00'}
-function speedBase(){const p=ALL[planeIdx];if(!p)return 800;let v=Number(((p.engines||[{speed:800}])[engIdx]||{}).speed)||800;const b=document.getElementById('bonus');if(b&&+b.value)v*=1.1;return v}
+/* AM4 CI formula (abc8747/am4 formulae.md): v = u·(0.0035·CI + 0.3).  Easy mode flies at 1.5x base speed, Realism at 1x. */
+function numOr(v,def){const n=parseFloat(v);return isFinite(n)?n:def}
+function speedRatio(ci){
+  ci=Math.max(0,Math.min(200,numOr(ci,200)));
+  return 0.0035*ci+0.3;
+}
+function modeSpeedK(realism){return realism?1:1.5}
+function flightHours(d,v,ci,realism){
+  const vp=v*speedRatio(ci)*modeSpeedK(realism);
+  return vp>0?d/vp:99;
+}
+/* CI needed so that the flight lasts exactly T hours: CI = 2000d/(7uT) - 600/7 (u already includes the mode factor) */
+function ciForTarget(d,v,T,realism){
+  const u=v*modeSpeedK(realism);
+  if(!(T>0)||!(u>0)) return 200;
+  return Math.max(0,Math.min(200,Math.ceil(2000*d/(7*u*T)-600/7)));
+}
+function fmtTime(h){if(!isFinite(h)||h<=0)return'—';const t=Math.round(h*3600),hh=Math.floor(t/3600),mm=Math.floor((t%3600)/60),ss=t%60;return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
+function speedBase(){const p=ALL[planeIdx];if(!p)return 800;let v=Number(((p.engines||[{speed:800}])[engIdx]||{}).speed)||800; /* unrounded, like AM4Help (B747-8F OMDB-ZGGG = 03:52:33) */
+  const b=document.getElementById('bonus');if(b&&+b.value)v*=1.1;const x4=document.getElementById('fourx');if(x4&&+x4.value)v*=4;return v}
 function fuelRate(){const p=ALL[planeIdx];if(!p)return 10;return Number((p.engines||[{fuel:10}])[engIdx].fuel)||10}
 function planeFilter(p){return MODE==='cargo'?(p.type===1):p.type!==1}
 function triIndex(i,j){if(i===j)return -1;if(i>j){const t=i;i=j;j=t}return i*(2*AP_COUNT-i-1)/2+(j-i-1)}
@@ -262,90 +346,122 @@ function getPaxDemand(o,d){
   const v=new DataView(DEM_BUF), off=idx*6;
   return {y:v.getUint16(off,true),j:v.getUint16(off+2,true),f:v.getUint16(off+4,true)};
 }
-function ticketsPax(d,realism){
-  if(window.GARO_AM4) return GARO_AM4.ticketsPax(d, realism?'realism':'easy');
-  const y=0.4*d+170,j=0.8*d+560,f=1.2*d+1200;
-  return {optimal:{y:y*1.1,j:j*1.08,f:f*1.06}};
+/* ---------- Tickets (formulae.md) ---------- */
+function ticketsPax(d,realism,vip){
+  const y0=realism?0.3*d+150:0.4*d+170, j0=realism?0.6*d+500:0.8*d+560, f0=realism?0.9*d+1000:1.2*d+1200;
+  const k=vip?1.7489:1, m=vip?{y:1.22,j:1.195,f:1.175}:{y:1.1,j:1.08,f:1.06};
+  return {auto:{y:Math.floor(y0*k),j:Math.floor(j0*k),f:Math.floor(f0*k)},
+          optimal:{y:Math.floor(y0*k*m.y)-2,j:Math.floor(j0*k*m.j)-2,f:Math.floor(f0*k*m.f)-2}};   /* AM4Help: optimal price = floor(price x multiplier) - 2 */
+}
+function ticketsCargo(d,realism){
+  const L=realism?0.0776321822039374*d+85.0567600367807:0.0948283724581252*d+85.2045432642377;
+  const H=realism?0.0517742799409248*d+24.6369915396414:0.0689663577640275*d+28.2981124272893;
+  /* AM4Help prices cargo in whole cents per lb: 701.57 -> $7.01, 464.6 -> $4.64 (value kept in cents) */
+  return {auto:{L:Math.floor(L),H:Math.floor(H)},optimal:{L:Math.floor(L*1.1),H:Math.floor(H*1.08)}};
 }
 
-/** Cargo demand estimate (lbs/day) when no cargo matrix — scaled by markets & distance */
+/* ---------- Cargo demand ----------
+   AM4 has a daily L/H demand per route, but this pack has no L/H matrix. It is ESTIMATED from the real pax matrix.
+   Community guide (trophy-games AM4 beginner guide): Large = Y demand x 500, Heavy = J demand x 1000.
+   NOT verified against the abc8747/am4 C++ source -> change the two constants below if you confirm other values. */
+const CARGO_L_PER_Y=500, CARGO_H_PER_J=1000;
+function cargoDemandFromPax(pd){return {L:Math.round(pd.y*CARGO_L_PER_Y),H:Math.round(pd.j*CARGO_H_PER_J),est:true}}
+/* fallback only when the pax matrix is not available (still loading / missing) */
 function estCargoDemand(oAp,dAp,km){
-  const mo=(oAp&&oAp.market!=null)?Number(oAp.market):50;
-  const md=(dAp&&dAp.market!=null)?Number(dAp.market):50;
-  const m=(mo+md)/2;
-  // rough scale to produce AM4-like order of magnitude
-  const factor=m*m*(0.5+km/12000);
-  const L=Math.round(factor*180);
-  const H=Math.round(factor*55);
-  return {L:Math.max(1000,L), H:Math.max(500,H), est:true};
-}
-/** Cargo config: % of capacity to Large vs Heavy (lbs) */
-function makeCargoConfig(cap,algo){
-  let lPct=0.75, hPct=0.25;
-  if(algo==='L'){lPct=1;hPct=0}
-  else if(algo==='H'){lPct=0;hPct=1}
-  else if(algo==='spread'){lPct=0.5;hPct=0.5}
-  else if(algo==='FJY'||algo==='auto'){lPct=0.84;hPct=0.16} // match Help default-ish
-  const L=Math.round(cap*lPct), H=Math.round(cap*hPct);
-  return {L,H,lPct:Math.round(lPct*100),hPct:Math.round(hPct*100)};
+  const mo=(oAp&&oAp.market!=null)?Number(oAp.market):50, md=(dAp&&dAp.market!=null)?Number(dAp.market):50;
+  const f=((mo+md)/2)**2*(0.5+km/12000);
+  return {L:Math.max(1000,Math.round(f*180)),H:Math.max(500,Math.round(f*55)),est:true};
 }
 
-function ticketsCargo(d){
-  if(window.GARO_AM4) return GARO_AM4.ticketsCargo(d,false);
-  return {optimal:{L:(0.0776*d+85)*1.1,H:(0.0518*d+24.6)*1.08}};
-}
 function cdFlt(d,ci,realism){
-  if(window.GARO_AM4) return Math.round(GARO_AM4.contributionPaper(d,ci,{realism,kDrop:0.875}).expected*10)/10;
+  if(window.GARO_AM4) return Math.round(GARO_AM4.contributionPaper(d,ci,{realism}).expected*10)/10;
   return Math.round(0.0064*d*(3-ci/100)*0.875*(realism?1.5:1)*10)/10;
 }
-/** Config algorithms (AM4-style priority) capacity units: Y=1 J=2 F=3 */
-function makeConfig(algo,cap,dem){
-  const load=Math.min(1,Math.max(0,+$('paxLoad').value||0.99));
-  const Y=Math.max(0,Math.floor(dem.y*load)), J=Math.max(0,Math.floor(dem.j*load)), F=Math.max(0,Math.floor(dem.f*load));
-  let y=0,j=0,f=0, rem=cap;
+
+/* ---------- Pax configuration (guides/configuration + formulae "Pax seat ordering") ---------- */
+function autoAlgo(d,realism){
+  /* v2.4: default YJF (Y>J>F) — bulk of demand is Y, depletes evenly.
+     FJY left F demand exhausted fast → empty F seats on later flights.
+     YJF ensures the largest demand class is served first. */
+  if(realism){ if(d<13888.89)return 'YJF'; if(d<15694.44)return 'YJF'; if(d<17500)return 'YJF'; return 'YJF'; }
+  return 'YJF';
+}
+/* demand that the chosen algorithm can actually use (Y/J/F-only modes ignore the other classes) */
+function effDem(algo,dem){
+  if(algo==='Y') return {y:dem.y,j:0,f:0};
+  if(algo==='J') return {y:0,j:dem.j,f:0};
+  if(algo==='F') return {y:0,j:0,f:dem.f};
+  return {y:dem.y||0,j:dem.j||0,f:dem.f||0};
+}
+/* seats_i = floor(demand_i / flights), filled in priority order, one seat = Y1 / J2 / F3 capacity units */
+function makeConfig(algo,cap,dem,flights,d,realism){
+  flights=Math.max(1,+flights||1);
+  if(algo==='auto') algo=autoAlgo(d,realism);
+  const Y=Math.max(0,Math.floor((dem.y||0)/flights)), J=Math.max(0,Math.floor((dem.j||0)/flights)), F=Math.max(0,Math.floor((dem.f||0)/flights));
+  let y=0,j=0,f=0,rem=cap;
   const takeF=()=>{const n=Math.min(F-f,Math.floor(rem/3));f+=n;rem-=n*3};
   const takeJ=()=>{const n=Math.min(J-j,Math.floor(rem/2));j+=n;rem-=n*2};
   const takeY=()=>{const n=Math.min(Y-y,rem);y+=n;rem-=n};
   const order={
-    auto:()=>{takeF();takeJ();takeY(); if(rem>0){y+=rem;rem=0}},
-    FJY:()=>{takeF();takeJ();takeY()},
-    FYJ:()=>{takeF();takeY();takeJ()},
-    JFY:()=>{takeJ();takeF();takeY()},
-    JYF:()=>{takeJ();takeY();takeF()},
-    YFJ:()=>{takeY();takeF();takeJ()},
-    YJF:()=>{takeY();takeJ();takeF()},
-    Y:()=>{takeY(); if(rem) {y+=rem;rem=0}},
-    J:()=>{const n=Math.min(J,Math.floor(cap/2));j=n;rem=cap-2*n},
-    F:()=>{const n=Math.min(F,Math.floor(cap/3));f=n;rem=cap-3*n},
-    spread:()=>{
-      // proportional to demand units
-      const tot=Y+2*J+3*F||1;
-      f=Math.min(F,Math.floor(cap*(3*F/tot)/3));
-      j=Math.min(J,Math.floor((cap-3*f)*(2*J/tot)/2));
-      y=Math.min(Y,cap-3*f-2*j);
+    FJY:()=>{takeF();takeJ();takeY()}, FYJ:()=>{takeF();takeY();takeJ()}, JFY:()=>{takeJ();takeF();takeY()},
+    JYF:()=>{takeJ();takeY();takeF()}, YFJ:()=>{takeY();takeF();takeJ()}, YJF:()=>{takeY();takeJ();takeF()},
+    Y:()=>{takeY()}, J:()=>{takeJ()}, F:()=>{takeF()},
+    spread:()=>{ /* proportional mix of the per-flight demand */
+      const need=Y+2*J+3*F; if(need<=0) return;
+      if(need<=cap){y=Y;j=J;f=F;rem=cap-need;return}
+      const sc=cap/need; f=Math.floor(F*sc); j=Math.floor(J*sc); y=Math.floor(Y*sc); rem=cap-(y+2*j+3*f); takeY();takeJ();takeF();
     }
   };
-  (order[algo]||order.auto)();
-  return {y,j,f};
+  (order[algo]||order.FJY)();
+  return {y,j,f,algo};
 }
-function autoTpd(h){
-  const cycle=Math.max(0.5,h*2+1);
-  const raw=Math.floor(24/cycle);
-  for(const a of [8,6,4,3,2,1]) if(raw>=a) return a;
-  return 1;
+
+/* ---------- Cargo configuration (guides/configuration "Cargo") ----------
+   Large uses 0.7 capacity units per lb, Heavy 1.0.  L>H: %L = min(demL/flights * 10/7 / cap, 100%), %H = rest. */
+function makeCargoConfig(cap,dem,flights,algo,d,realism,lt,ht){
+  flights=Math.max(1,+flights||1); lt=lt||0; ht=ht||0;
+  const dl=(dem.L||0)/flights, dh=(dem.H||0)/flights;
+  const lcap=cap*0.7*(1+lt/100), hcap=cap*(1+ht/100);          /* Large uses 0.7 capacity per lb; trainings add 1% per level */
+  let ord=(algo==='H'||algo==='HL')?'HL':'LH';
+  if(algo==='auto') ord=(!realism&&d>23908)?'HL':'LH';
+  let lp,hp;
+  if(algo==='Lonly'){lp=100;hp=0}
+  else if(algo==='Honly'){lp=0;hp=100}
+  else if(ord==='LH'){lp=Math.min(100,Math.ceil(Math.min(1,dl/lcap)*100-1e-9)); hp=100-lp}   /* AM4Help shows 84% for 83.3% */
+  else {hp=Math.min(100,Math.ceil(Math.min(1,dh/hcap)*100-1e-9)); lp=100-hp}
+  const L=lp/100*lcap, H=hp/100*hcap;                           /* lbs the configuration can carry */
+  return {L:Math.round(L),H:Math.round(H),Lr:L,Hr:H,lPct:lp,hPct:hp,dl:dl,dh:dh,algo:algo,ord:ord};
 }
-function findStop(oIcao,dIcao,range){
+
+/* Trips per day: AM4 AUTO mode = floor(24 / flight time) */
+function maxTpd(h){const cap=numOr($('tpdCap')&&$('tpdCap').value,0);const m=Math.max(1,Math.floor(24/h+1e-9));return cap>0?Math.min(m,Math.floor(cap)):m}
+
+/* Best stopover (repo: find_by_efficiency) = airport within range of both ends (and long enough runway in Realism) that minimises total distance.
+   Fast version: unit vectors + dot-product range test (no trig per candidate), exact haversine only for the winner. */
+const EARTH_R=6371;
+function unitVec(a){
+  if(a._ux===undefined){const la=a.lat*Math.PI/180,lo=a.lng*Math.PI/180;a._ux=Math.cos(la)*Math.cos(lo);a._uy=Math.cos(la)*Math.sin(lo);a._uz=Math.sin(la)}
+  return a;
+}
+function findStop(oIcao,dIcao,range,realism,rwyN){
   const o=AIR_BY[oIcao],d=AIR_BY[dIcao];
   if(!o||!d||o.lat==null||d.lat==null) return null;
+  unitVec(o);unitVec(d);
+  const cosR=Math.cos(range/EARTH_R);
   let best=null,bestS=1e18;
   for(const b of AIRPORTS){
-    if(b.icao===oIcao||b.icao===dIcao||b.lat==null||(b.rwy||0)<3000) continue;
-    const d1=hav(o.lat,o.lng,b.lat,b.lng), d2=hav(b.lat,b.lng,d.lat,d.lng);
-    if(d1>range*1.02||d2>range*1.02) continue;
-    const sc=Math.max(d1,d2)+0.05*(d1+d2);
-    if(sc<bestS){bestS=sc;best={icao:b.icao,city:b.city||b.name,country:b.country||''}}
+    if(b.lat==null||b.icao===oIcao||b.icao===dIcao) continue;
+    if(realism&&rwyN>0&&(b.rwy||0)<rwyN) continue;
+    unitVec(b);
+    const c1=o._ux*b._ux+o._uy*b._uy+o._uz*b._uz; if(c1<cosR) continue;
+    const c2=d._ux*b._ux+d._uy*b._uy+d._uz*b._uz; if(c2<cosR) continue;
+    const s=EARTH_R*(Math.acos(Math.min(1,c1))+Math.acos(Math.min(1,c2)));
+    if(s<bestS){bestS=s;best=b}
   }
-  return best;
+  if(!best) return null;
+  const d1=hav(o.lat,o.lng,best.lat,best.lng), d2=hav(best.lat,best.lng,d.lat,d.lng);
+  if(d1>range||d2>range) return null;
+  return {icao:best.icao,city:best.city||best.name,country:best.country||'',d1:d1,d2:d2};
 }
 
 /* aircraft UI */
@@ -379,10 +495,11 @@ function renderAcDrop(){
   $('acDrop').innerHTML=list.map((p,i)=>'<div class="opt" data-i="'+i+'"><b>'+esc(p.name)+'</b> ['+esc(p.shortname||'')+'] · Rng '+p.range+' · Cap '+p.capacity+'</div>').join('')||'<div class="opt">—</div>';
   $('acDrop').classList.add('open');
   $('acDrop').querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>{
-    const p=list[+el.dataset.i]; planeIdx=ALL.findIndex(x=>x.name===p.name); engIdx=0;
+    const p=list[+el.dataset.i]; planeIdx=ALL.indexOf(p); engIdx=0;
     $('acSearch').value=''; $('acDrop').classList.remove('open');
     showPlane();
     if(!$('maxD').value) $('maxD').value=Math.min(20000,p.range*2);
+    if(SELECTED.length) scheduleSearch();
   });
 }
 $('acSearch').oninput=$('acSearch').onfocus=()=>{if(planeIdx<0)renderAcDrop()};
@@ -396,33 +513,40 @@ function renderChips(){
   $('destChips').innerHTML=DEST_FILTER.map(x=>'<span class="chip">'+x.icao+' <button type="button" data-rd="'+x.icao+'">×</button></span>').join('');
   $('destChips').querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{DEST_FILTER=DEST_FILTER.filter(s=>s.icao!==b.dataset.rd);renderChips()});
 }
+function findHubs(list,q,limit){
+  if(window.GARO_AM4&&GARO_AM4.searchAirports)return GARO_AM4.searchAirports(list,q,limit);
+  const ql=q.toLowerCase(),hits=list.filter(o=>[o.icao,o.iata,o.name,o.city,o.country].some(x=>(x||'').toLowerCase().includes(ql)));
+  return {hits:hits.slice(0,limit),total:hits.length};
+}
+function optHtml(o){return '<div class="opt" data-icao="'+o.icao+'"><b>'+o.icao+'</b>'+(o.iata?' <span style="color:var(--m)">'+esc(o.iata)+'</span>':'')+' · '+esc(o.city||o.name)+' <span style="color:var(--m)">'+esc(o.country||'')+'</span></div>'}
+function moreHtml(r){return r.total>r.hits.length?'<div class="opt" style="color:var(--m);cursor:default">+'+(r.total-r.hits.length)+' more… refine the search</div>':''}
 function renderHubDrop(){
-  const q=$('hubSearch').value.trim().toLowerCase(); if(!q){$('hubDrop').classList.remove('open');return}
-  const hits=AIRPORTS.filter(a=>[a.icao,a.iata,a.name,a.city,a.country].some(x=>(x||'').toLowerCase().includes(q))).slice(0,40);
-  $('hubDrop').innerHTML=hits.map(o=>'<div class="opt" data-icao="'+o.icao+'"><b>'+o.icao+'</b> · '+(o.city||o.name)+'</div>').join('')||'<div class="opt">—</div>';
+  const q=$('hubSearch').value.trim(); if(!q){$('hubDrop').classList.remove('open');return}
+  const r=findHubs(AIRPORTS,q,60);
+  $('hubDrop').innerHTML=r.hits.map(optHtml).join('')+moreHtml(r)||'<div class="opt">—</div>';
   $('hubDrop').classList.add('open');
   $('hubDrop').querySelectorAll('[data-icao]').forEach(el=>el.onclick=()=>{
     const o=AIR_BY[el.dataset.icao]; if(!o)return;
     if(!SELECTED.some(s=>s.icao===o.icao)) SELECTED.push({icao:o.icao,name:o.name,city:o.city||o.name,country:o.country||''});
-    $('hubSearch').value='';$('hubDrop').classList.remove('open');renderChips();
+    $('hubSearch').value='';$('hubDrop').classList.remove('open');renderChips(); scheduleSearch();
   });
 }
 function renderDestDrop(){
-  const q=$('destSearch').value.trim().toLowerCase(); if(!q){$('destDrop').classList.remove('open');return}
-  const hits=AIRPORTS.filter(a=>[a.icao,a.iata,a.name,a.city].some(x=>(x||'').toLowerCase().includes(q))).slice(0,40);
-  $('destDrop').innerHTML=hits.map(o=>'<div class="opt" data-icao="'+o.icao+'"><b>'+o.icao+'</b> · '+(o.city||o.name)+'</div>').join('')||'<div class="opt">—</div>';
+  const q=$('destSearch').value.trim(); if(!q){$('destDrop').classList.remove('open');return}
+  const r=findHubs(AIRPORTS,q,60);
+  $('destDrop').innerHTML=r.hits.map(optHtml).join('')+moreHtml(r)||'<div class="opt">—</div>';
   $('destDrop').classList.add('open');
   $('destDrop').querySelectorAll('[data-icao]').forEach(el=>el.onclick=()=>{
     const o=AIR_BY[el.dataset.icao]; if(!o)return;
     if(!DEST_FILTER.some(s=>s.icao===o.icao)) DEST_FILTER.push({icao:o.icao,name:o.name,city:o.city||o.name,country:o.country||''});
-    $('destSearch').value='';$('destDrop').classList.remove('open');renderChips();
+    $('destSearch').value='';$('destDrop').classList.remove('open');renderChips(); scheduleSearch();
   });
 }
 $('hubSearch').oninput=renderHubDrop;
 $('destSearch').oninput=renderDestDrop;
 $('destAny').onclick=()=>{DEST_MODE='any';$('destAny').classList.add('on');$('destSpec').classList.remove('on');$('destBox').classList.add('hide');DEST_FILTER=[];renderChips()};
 $('destSpec').onclick=()=>{DEST_MODE='specific';$('destSpec').classList.add('on');$('destAny').classList.remove('on');$('destBox').classList.remove('hide')};
-$('btnAdv').onclick=()=>{const a=$('adv');a.classList.toggle('open');$('btnAdv').textContent=a.classList.contains('open')?'▾ Advanced settings':'▸ Advanced settings'};
+$('btnAdv').onclick=()=>{const a=$('adv');a.classList.toggle('open');const en=a.classList.contains('open')?'▾ Advanced settings':'▸ Advanced settings';$('btnAdv').dataset.en=en;$('btnAdv').textContent=t(en)};
 $('btnTpdMax').onclick=()=>{$('tpd').value='0'};
 $('btnAcMax').onclick=()=>{$('acPer').value=''};
 $('sortDay').onclick=()=>{SORT='dayAc';$('sortDay').classList.add('on');$('sortTrip').classList.remove('on');if(rows.length)renderCards()};
@@ -431,115 +555,432 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   MODE=b.dataset.mode; document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
   if(planeIdx>=0&&!planeFilter(ALL[planeIdx])){planeIdx=-1;$('selCard').classList.add('hide')}
   rows=[];$('cards').innerHTML='<div class="empty">—</div>';
+  syncAlgoOptions(); applyLang();
 });
 
+/* a configuration is "valid" when demand fills the plane (the last class / the heavy share has enough demand) */
+function paxValid(a,cap,dem,fl,load){
+  if(!a||a.length!==3) return true;
+  const w={Y:1,J:2,F:3}, dd={Y:Math.floor((dem.y||0)/fl),J:Math.floor((dem.j||0)/fl),F:Math.floor((dem.f||0)/fl)};
+  let rem=cap, last=0;
+  for(let i=0;i<3;i++){const c=a[i];const s=i<2?Math.min(dd[c],Math.floor(rem/w[c])):Math.floor(rem/w[c]);rem-=s*w[c];last=s;}
+  return last<dd[a[2]]/Math.max(0.01,load);
+}
+function cargoValid(cap,dem,fl,algo,d,realism,lt,ht,load){
+  if(algo==='Lonly'||algo==='Honly') return true;
+  let ord=(algo==='H'||algo==='HL')?'HL':'LH'; if(algo==='auto') ord=(!realism&&d>23908)?'HL':'LH';
+  const dl=(dem.L||0)/fl, dh=(dem.H||0)/fl, lcap=cap*0.7*(1+lt/100), hcap=cap*(1+ht/100);
+  if(ord==='LH'){ if(dl>lcap) return true; const lp=Math.ceil(Math.min(1,dl/lcap)*100-1e-9)/100; return dh>=cap*(1-lp)*(1+ht/100)*load; }
+  if(dh>hcap) return true; const hp=Math.ceil(Math.min(1,dh/hcap)*100-1e-9)/100; return dl>=cap*0.7*(1-hp)*(1+lt/100)*load;
+}
+/* ratio of the demand of the FIRST priority class to what one aircraft carries per day (AM4Help adds an aircraft only while each one would be full of it) */
+function firstClassRatio(isCargo,algo,dem,cap,tpd,d,realism,trL,trH){
+  if(isCargo){
+    let ord=(algo==='H'||algo==='HL')?'HL':'LH';
+    if(algo==='auto') ord=(!realism&&d>23908)?'HL':'LH';
+    if(algo==='Honly') ord='HL';
+    return ord==='LH'?(dem.L||0)/(tpd*cap*0.7*(1+trL/100)):(dem.H||0)/(tpd*cap*(1+trH/100));
+  }
+  let a=(algo==='auto'||algo==='spread')?autoAlgo(d,realism):algo;
+  const first=a[0];
+  const u=first==='F'?3*(dem.f||0):first==='J'?2*(dem.j||0):(dem.y||0);
+  return u/(tpd*cap);
+}
+const clampN=(x,a,b)=>Math.max(a,Math.min(b,x)), clamp01=x=>clampN(x,0,1);
 function doSearch(){
-  if(planeIdx<0){alert('Select aircraft');return}
-  if(!SELECTED.length){alert('Select origin');return}
+  if(planeIdx<0){alert(t('Select aircraft'));return}
+  if(!SELECTED.length){alert(t('Select origin'));return}
   const t0=performance.now();
   const plane=ALL[planeIdx], cap=plane.capacity||40, range=plane.range||2000, rwyN=+plane.rwy||0;
-  const minD=Math.max(100,+$('minD').value||100);
+  const isVip=plane.type===2, isCargo=MODE==='cargo';
+  const minD=Math.max(100,numOr($('minD').value,100));
   let maxD=+$('maxD').value; if(!maxD) maxD=range*2;
-  maxD=Math.min(maxD, range*2*1.02);
-  const minT=+$('minT').value||0, maxT=+$('maxT').value||99;
-  const ci=Math.max(0,Math.min(200,+$('ci').value||200));
+  maxD=Math.min(maxD, range*2);
+  const minT=numOr($('minT').value,0)||0, maxT=numOr($('maxT').value,99)||99;
+  const ciUser=Math.max(0,Math.min(200,numOr($('ci').value,200)));
   const realism=+$('realism').value===1;
   const tpdPref=+$('tpd').value||0;
-  const fixedAc=+$('acPer').value||0;
+  const acCap=(()=>{const v=parseFloat($('acPer').value);return isFinite(v)&&v>=1?Math.floor(v):Infinity})();   /* optional cap; empty = AM4Help rule */
   const maxAc=+$('maxAc').value||50;
   const algo=$('cfgAlgo').value||'auto';
-  const fuelP=+$('fuelPrice').value||1100, co2P=+$('co2Price').value||200;
-  const v=speedBase(), destSet=DEST_MODE==='specific'&&DEST_FILTER.length?new Set(DEST_FILTER.map(d=>d.icao)):null;
+  const fuelP=Math.max(0,numOr($('fuelPrice').value,1000)), co2P=Math.max(0,numOr($('co2Price').value,120));
+  const load=clamp01(numOr($('paxLoad').value,0.99)), cLoad=clamp01(numOr($('cargoLoad').value,0.99));
+  const lossTol=clamp01(numOr($('lossTol').value,0)), incl24=$('incl24').checked;
+  const trF=clampN(numOr($('trFuel').value,0),0,3), trC=clampN(numOr($('trCo2').value,0),0,5), trR=clampN(numOr($('trRepair').value,0),0,5),
+        trW=clampN(numOr($('trWear').value,0),0,5), trL=clampN(numOr($('trLarge').value,0),0,6), trH=clampN(numOr($('trHeavy').value,0),0,6);
+  const fuelMod=+$('fuelMod').value===1, co2Mod=+$('co2Mod').value===1;
+  const cargoUnit=Math.max(1,numOr($('cargoUnit')&&$('cargoUnit').value,100));
+  const v=speedBase(), eng=(plane.engines||[{}])[engIdx]||{};
+  const fuelRate0=(Number(eng.fuel)||10)*(fuelMod?0.9:1)*(1-trF/100), co2Rate0=(Number(eng.co2)||0.1)*(co2Mod?0.9:1)*(1-trC/100);
+  const destSet=DEST_MODE==='specific'&&DEST_FILTER.length?new Set(DEST_FILTER.map(d=>d.icao)):null;
   const seen=new Set(); rows=[];
+  const check=Number(plane.check_cost)||0, maint=Math.max(Number(plane.maint)||400,1), acost=Number(plane.cost)||0;
 
+  let skipOrigRwy=0, skipDestRwy=0, skipNoStop=0, skipTime=0, skipRange=0;
   for(const hub of SELECTED){
     const o=AIR_BY[hub.icao]; if(!o||o.lat==null) continue;
+    if(realism&&rwyN>0&&(o.rwy||0)<rwyN){ skipOrigRwy++; continue; }
     for(const a of AIRPORTS){
       if(a.icao===hub.icao||a.lat==null) continue;
       if(destSet&&!destSet.has(a.icao)) continue;
-      const km=Math.round(hav(o.lat,o.lng,a.lat,a.lng));
-      if(!isFinite(km)||km<minD||km>maxD) continue;
-      const needStop=km>range*1.02;
-      if(needStop&&km>range*2*1.02) continue;
-      if(realism&&rwyN>0&&(a.rwy||0)>0&&(a.rwy||0)<rwyN) continue;
+      const dist=hav(o.lat,o.lng,a.lat,a.lng), km=Math.round(dist);
+      if(!isFinite(dist)||km<minD||km>maxD) continue;
+      const needStop=dist>range;
+      if(needStop&&dist>range*2){ skipRange++; continue; }
+      /* Realism: departure and arrival runways must be long enough (Easy ignores runways) */
+      if(realism&&rwyN>0&&(a.rwy||0)<rwyN){ skipDestRwy++; continue; }
       const pk=pairKey(hub.icao,a.icao); if(seen.has(pk)) continue; seen.add(pk);
 
       let stop=null;
-      if(needStop){ stop=findStop(hub.icao,a.icao,range); if(!stop) continue; }
+      if(needStop){
+        stop=findStop(hub.icao,a.icao,range,realism,rwyN);
+        if(!stop){ skipNoStop++; continue; }
+      }
+      /* Direct distance for time, fuel, CO2 and prices (the game has no layover; a stopover only extends the range). AM4Help uses the sum of legs here: difference < 0.01% for most routes, up to 3% on some very long ones */
+      const dFly=dist;
 
+      let ci=ciUser, h=flightHours(dFly,v,ci,realism);
+      if(ALIGN){
+        const h200=flightHours(dFly,v,200,realism), tMax=maxTpd(h200);
+        const tgt=tpdPref>0?Math.min(tpdPref,tMax):tMax;
+        ci=ciForTarget(dFly,v,24/tgt,realism); h=flightHours(dFly,v,ci,realism);
+      }
+      if(h<minT||h>maxT){ skipTime++; continue; }
+      if(h>24&&!incl24){ skipTime++; continue; }    /* AM4Help default: flights exceeding 24 h are not listed */
+      const tMaxNow=maxTpd(h);
+      if(h<=24&&tpdPref>tMaxNow) continue;          /* cannot fly that many trips in 24 h */
+      const tpdFixed=h>24?1:(tpdPref>0?tpdPref:0);   /* 0 = AUTO: chosen below from the demand */
+
+      /* demand */
       let dem={y:0,j:0,f:0,L:0,H:0,est:false};
-      let cfg;
-      if(MODE==='cargo'){
-        const cd=estCargoDemand(o,a,km);
-        dem={y:0,j:0,f:0,L:cd.L,H:cd.H,est:!!cd.est};
-        cfg=makeCargoConfig(cap,algo);
+      const pd=getPaxDemand(hub.icao,a.icao);
+      if(isCargo){
+        const cd=pd?cargoDemandFromPax(pd):estCargoDemand(o,a,km);
+        dem={y:0,j:0,f:0,L:cd.L,H:cd.H,est:true};
       }else{
-        dem=Object.assign({L:0,H:0,est:false}, getPaxDemand(hub.icao,a.icao)||{y:0,j:0,f:0});
-        cfg=makeConfig(algo,cap,dem);
+        dem=Object.assign({L:0,H:0,est:false}, pd||{y:0,j:0,f:0});
       }
-      let h=flightHours(km,v,ci); if(needStop) h=h*1.12+0.75;
-      if(h<minT||h>maxT) continue;
-      const tpd=tpdPref>0?tpdPref:autoTpd(h);
-      let acNeed;
-      if(MODE==='cargo'){
-        const carried=cfg.L+cfg.H || 1;
-        const demLbs=(dem.L+dem.H)||1;
-        acNeed=Math.max(1, Math.ceil(demLbs/(carried*tpd)));
-      }else{
-        const demEq=dem.y+2*dem.j+3*dem.f;
-        const seatEq=cfg.y+2*cfg.j+3*cfg.f || 1;
-        acNeed=Math.max(1, Math.ceil(demEq/(seatEq*tpd)));
+
+      /* AUTO trips/day and aircraft (AM4Help, checked on 27,000 routes): from the maximum trips/day downwards, take the first value whose configuration is
+         filled by demand; aircraft = floor(top-priority-class demand / (one aircraft per day x load)), at least 1.
+         v2.4.2: When user sets "AC per route" = N (>1), we iterate tpd from LOW to HIGH to find the
+         combination that uses the MOST aircraft (up to N). This shows routes that support multi-aircraft
+         ops with acNeed>1, instead of always picking highest tpd (which gives acNeed=1).
+         v2.5: Custom config mode — user inputs their Y/J/F seat counts; we find routes where demand
+         fills that fixed config. tpd = max(ceil(Y_dem/cfgY), ceil(J_dem/cfgJ), ceil(F_dem/cfgF)). */
+      const loadX=isCargo?cLoad:load;
+      const nForUncapped=t=>Math.max(1,Math.floor(firstClassRatio(isCargo,algo,dem,cap,t,dFly,realism,trL,trH)/Math.max(0.01,loadX)+lossTol+1e-9));
+      const nFor=t=>Math.min(acCap,nForUncapped(t));
+      const algoR=(isCargo||algo==='spread')?null:(algo==='auto'?autoAlgo(dFly,realism):algo);
+      const validAt=t=>{const fl=t*nFor(t);return isCargo?cargoValid(cap,dem,fl,algo,dFly,realism,trL,trH,cLoad):paxValid(algoR,cap,dem,fl,load)};
+
+      /* v2.5: Custom config branch (pax only) */
+      let customFill=null;
+      if(!isCargo && algo==='custom'){
+        const cY=Math.max(0,Math.floor(numOr($('cfgYcustom').value,0)));
+        const cJ=Math.max(0,Math.floor(numOr($('cfgJcustom').value,0)));
+        const cF=Math.max(0,Math.floor(numOr($('cfgFcustom').value,0)));
+        /* validate config fits in capacity */
+        if(cY+2*cJ+3*cF>cap) continue;
+        if(cY+cJ+cF===0) continue;
+        /* min trips per aircraft to fill each class */
+        const tY=cY>0?Math.ceil((dem.y||0)/cY):0;
+        const tJ=cJ>0?Math.ceil((dem.j||0)/cJ):0;
+        const tF=cF>0?Math.ceil((dem.f||0)/cF):0;
+        const tpdPerAc=Math.max(tY,tJ,tF);
+        if(tpdPerAc===0) continue;  /* no demand at all */
+        /* distribute across aircraft if tpdPerAc > maxTpd */
+        let tpdC, acNeedC;
+        if(tpdPerAc<=tMaxNow){
+          tpdC=tpdPerAc; acNeedC=1;
+        }else{
+          acNeedC=Math.ceil(tpdPerAc/tMaxNow);
+          tpdC=Math.ceil(tpdPerAc/acNeedC);
+          if(tpdC>tMaxNow){acNeedC++;tpdC=Math.ceil(tpdPerAc/acNeedC);}
+        }
+        /* v2.5.1: respect acCap (AC per route) — cap acNeed at user's target */
+        if(isFinite(acCap) && acNeedC>acCap){
+          acNeedC=acCap;
+          tpdC=Math.ceil(tpdPerAc/acNeedC);
+          if(tpdC>tMaxNow) continue;  /* can't serve even with max aircraft */
+        }
+        if(tpdFixed>0 && tpdFixed<tpdC) continue;  /* user-set tpd can't fill config */
+        if(tpdFixed>0) tpdC=tpdFixed;  /* respect user's fixed tpd if it's enough */
+        if(acNeedC>maxAc) continue;
+        if(tpdC>tMaxNow) continue;
+        /* compute fill% per class (how full the config is at this tpd) */
+        const fillY=cY>0?Math.min(100,Math.round((dem.y||0)/(tpdC*cY)*100)):0;
+        const fillJ=cJ>0?Math.min(100,Math.round((dem.j||0)/(tpdC*cJ)*100)):0;
+        const fillF=cF>0?Math.min(100,Math.round((dem.f||0)/(tpdC*cF)*100)):0;
+        customFill={y:fillY,j:fillJ,f:fillF};
+        /* use these values for the rest of the calculation */
+        const tpd=tpdC, acNeed=acNeedC;
+        const flightsC=tpd*acNeed;
+        const cfgC={y:cY,j:cJ,f:cF,algo:'custom'};
+        /* revenue/cost calculation (same as below but with fixed cfg) */
+        const tix=ticketsPax(dFly,realism,isVip);
+        const revenue=load*(cY*tix.optimal.y+cJ*tix.optimal.j+cF*tix.optimal.f);
+        const dC=Math.ceil(dFly*100)/100;
+        const ciF=ci/2000+0.9, co2Tr=(1-trC/100), ccRate=(Number(eng.co2)||0.1)*(co2Mod?0.9:1);
+        const co2=co2Tr*ciF*((cY+cJ+cF)+ccRate*dC*load*(cY+2*cJ+3*cF));
+        const fuelLbs=dC*fuelRate0*(ci/500+0.6);
+        const fuelCost=fuelLbs*fuelP/1000;
+        const co2Cost=co2*co2P/1000;
+        const acheck=check*(realism?2*Math.ceil(h):Math.ceil(h*1.5))/maint;
+        const repair=acost/1000*0.0075*(1-0.02*trW)*(1-0.02*trR);
+        const cost=fuelCost+co2Cost+acheck+repair;
+        const profit=revenue-cost;
+        const profitDayAc=profit*tpd;
+        const cd=cdFlt(dist,ci,realism);
+        rows.push({
+          oIcao:hub.icao, oCity:(AIR_BY[hub.icao]?cityLabel(AIR_BY[hub.icao]):(hub.city||hub.name)), oCountry:hub.country||(o.country||''), dIcao:a.icao, dest:cityLabel(a), dCountry:a.country||'',
+          stop, km, kmTot:Math.round(dFly), h, time:fmtTime(h), ci, needStop,
+          dem, cfg:cfgC, tix, tpd, acNeed, cd, loadX, cap, realism,
+          revenue, fuelCost, co2Cost, acheck, repair, cost, profit, profitDayAc, fuelLbs, co2Kg:co2,
+          plane:plane.name, customFill,
+          market:(a.market!=null?Number(a.market):null), rwy:(a.rwy!=null?Number(a.rwy):0), hubCost:(a.hub_cost!=null?Number(a.hub_cost):null)
+        });
+        continue;
       }
-      if(fixedAc>0) acNeed=fixedAc;
+
+      let tpd=tpdFixed;
+      if(!tpd){
+        if(isFinite(acCap) && acCap>1){
+          /* User wants multi-aircraft routes: iterate tpd LOW→HIGH to maximize acNeed (up to acCap) */
+          let bestT=0,bestAc=0;
+          for(let t=1;t<=tMaxNow;t++){
+            if(validAt(t)){
+              const ac=nFor(t);
+              if(ac>bestAc){bestT=t;bestAc=ac;}
+              if(ac>=acCap)break;
+            }
+          }
+          tpd=bestT||1;
+        }else{
+          /* Default (AM4Help-style): highest valid tpd → minimizes aircraft count */
+          tpd=1; for(let t=tMaxNow;t>=1;t--){ if(validAt(t)){ tpd=t; break; } } }
+      }
+      let acNeed=nFor(tpd);
       if(acNeed>maxAc) continue;
+      const flights=tpd*acNeed;                  /* departures per day sharing the demand */
+      const cfg=isCargo?makeCargoConfig(cap,dem,flights,algo,dFly,realism,trL,trH):makeConfig(algo,cap,dem,flights,dFly,realism);
 
-      const tix=MODE==='cargo'?ticketsCargo(km):ticketsPax(km,realism);
-      const load=+$('paxLoad').value||0.99;
-      let revenue=0;
-      if(MODE==='cargo'){
-        const lbsL=Math.min(cfg.L, Math.floor(dem.L*load));
-        const lbsH=Math.min(cfg.H, Math.floor(dem.H*load));
-        revenue=lbsL*(tix.optimal.L||0)+lbsH*(tix.optimal.H||0);
+      /* revenue per trip: load x full configuration x price (verified against AM4Help CSV) */
+      const tix=isCargo?ticketsCargo(dFly,realism):ticketsPax(dFly,realism,isVip);
+      let revenue, co2;
+      const dC=Math.ceil(dFly*100)/100;
+      const ciF=ci/2000+0.9, co2Tr=(1-trC/100), ccRate=(Number(eng.co2)||0.1)*(co2Mod?0.9:1);
+      if(isCargo){
+        revenue=cLoad*(cfg.Lr*tix.optimal.L+cfg.Hr*tix.optimal.H)/cargoUnit;     /* prices are in cents per lb (unit 100) */
+        co2=co2Tr*ciF*((cfg.Lr+cfg.Hr)+ccRate*dC*cLoad*(cfg.Lr+2*cfg.Hr)/1000);   /* fitted exactly on 13,000 AM4Help cargo routes */
       }else{
-        const sy=Math.min(cfg.y, Math.floor(dem.y*load));
-        const sj=Math.min(cfg.j, Math.floor(dem.j*load));
-        const sf=Math.min(cfg.f, Math.floor(dem.f*load));
-        revenue=sy*(tix.optimal.y||0)+sj*(tix.optimal.j||0)+sf*(tix.optimal.f||0);
+        const sy=cfg.y||0, sj=cfg.j||0, sf=cfg.f||0;
+        revenue=load*(sy*tix.optimal.y+sj*tix.optimal.j+sf*tix.optimal.f);
+        co2=co2Tr*ciF*((sy+sj+sf)+ccRate*dC*load*(sy+2*sj+3*sf));                  /* fitted exactly on 13,000 AM4Help pax routes */
       }
-
-      const fuelLbs=fuelRate()*km*(needStop?1.08:1)*1.2;
-      const fuelCost=fuelLbs/1000*(fuelP/1000)*100; // rough scale for display
-      const check=Number(plane.check_cost)||0, maint=Math.max(Number(plane.maint)||400,1);
-      const acheck=check*(h/maint);
-      const repair=acheck*0.05;
-      const cost=fuelCost+acheck+repair;
+      /* costs (formulae.md + route.cpp economics) */
+      const fuelLbs=dC*fuelRate0*(ci/500+0.6);
+      const fuelCost=fuelLbs*fuelP/1000;
+      const co2Cost=co2*co2P/1000;
+      const acheck=check*(realism?2*Math.ceil(h):Math.ceil(h*1.5))/maint;   /* AM4Help CSV verified 2026-11-25 on 2060 Realism rows + 7802 Easy rows: Easy=ceil(h*1.5), Realism=2*ceil(h). Old v2.4 used ceil(h*1) for Realism → -50%. The ceil(h*2) candidate gave only 49% match (off-by-one on rows where fractional h is < 0.5). */
+      const repair=acost/1000*0.0075*(1-0.02*trW)*(1-0.02*trR);   /* expected wear 0.0075; wear and repair trainings -2% per level */
+      const cost=fuelCost+co2Cost+acheck+repair;
       const profit=revenue-cost;
       const profitDayAc=profit*tpd;
-      const cd=cdFlt(km,ci,realism);
+      const cd=cdFlt(dist,ci,realism);
 
       rows.push({
-        oIcao:hub.icao, oCity:hub.city||hub.name, oCountry:hub.country||(o.country||''), dIcao:a.icao, dest:a.city||a.name, dCountry:a.country||'',
-        stop, km, h, time:fmtTime(h), ci, needStop,
-        dem, cfg, tix, tpd, acNeed, cd,
-        revenue, fuelCost, acheck, repair, cost, profit, profitDayAc,
-        ticketStr: MODE==='pax'
-          ?('Y '+Math.round(tix.optimal.y)+' · J '+Math.round(tix.optimal.j)+' · F '+Math.round(tix.optimal.f))
-          :('L '+Math.round(tix.optimal.L)+' · H '+Math.round(tix.optimal.H)),
+        oIcao:hub.icao, oCity:(AIR_BY[hub.icao]?cityLabel(AIR_BY[hub.icao]):(hub.city||hub.name)), oCountry:hub.country||(o.country||''), dIcao:a.icao, dest:cityLabel(a), dCountry:a.country||'',
+        stop, km, kmTot:Math.round(dFly), h, time:fmtTime(h), ci, needStop,
+        dem, cfg, tix, tpd, acNeed, cd, loadX, cap, realism,
+        revenue, fuelCost, co2Cost, acheck, repair, cost, profit, profitDayAc, fuelLbs, co2Kg:co2,
         plane:plane.name,
         market:(a.market!=null?Number(a.market):null), rwy:(a.rwy!=null?Number(a.rwy):0), hubCost:(a.hub_cost!=null?Number(a.hub_cost):null)
       });
     }
   }
-  renderCards();
+  window.__skip={skipOrigRwy:typeof skipOrigRwy!=="undefined"?skipOrigRwy:0,skipDestRwy:typeof skipDestRwy!=="undefined"?skipDestRwy:0,skipNoStop:typeof skipNoStop!=="undefined"?skipNoStop:0,skipTime:typeof skipTime!=="undefined"?skipTime:0,skipRange:typeof skipRange!=="undefined"?skipRange:0}; renderCards();
   const ms=(performance.now()-t0).toFixed(1);
-  if(MODE==='cargo') $('stats').textContent=rows.length+' routes · '+ms+' ms · '+plane.name+' · cargo L/H demand (est.)';
-  else $('stats').textContent=rows.length+' routes · '+ms+' ms · '+plane.name+' · demand '+(DEM_BUF?'AM4':'—');
+  let diag='';
+  if(!rows.length&&realism&&rwyN>0){
+    const bad=SELECTED.filter(h=>{const a=AIR_BY[h.icao]; return a&&(a.rwy||0)<rwyN;});
+    if(bad.length){
+      diag=' · ⚠ origin RWY '+bad.map(h=>h.icao+' '+(AIR_BY[h.icao].rwy||0)+'ft < ac '+rwyN+'ft (Realism blocks)');
+    } else if(skipDestRwy||skipNoStop||skipTime){
+      diag=' · filtered destRwy='+skipDestRwy+' noStop='+skipNoStop+' time='+(typeof skipTime!=='undefined'?skipTime:0);
+    }
+  }
+  if(isCargo) $('stats').textContent=rows.length+' '+t('routes')+' · '+ms+' ms · '+plane.name+' · cargo L=Y×500 H=J×1000 · v'+APP_VERSION+diag;
+  else $('stats').textContent=rows.length+' '+t('routes')+' · '+ms+' ms · '+plane.name+' · demand '+(DEM_BUF?'AM4':'—')+' · v'+APP_VERSION+diag;
+}
+
+/* ---------- EN / ES ---------- */
+const ES={
+ 'Aircraft':'Aeronave','Origin':'Origen','Destination':'Destino','Any':'Cualquiera','Specific':'Específico',
+ 'Distance (km)':'Distancia (km)','Time (hr)':'Tiempo (h)','Min':'Mín','Max':'Máx','AC per route':'Aviones por ruta','Maximise':'Maximizar',
+ 'Trips per day / AC':'Viajes por día / avión','Cost Index':'Índice de costo (CI)','Align Max Time':'Alinear tiempo máx.',
+ 'Config Algorithm':'Algoritmo de configuración','Auto':'Auto','Y Only':'Solo Y','J Only':'Solo J','F Only':'Solo F','Spread':'Repartido',
+ 'L > H':'L > H','H > L':'H > L','L Only':'Solo L','H Only':'Solo H','Sort':'Ordenar','▸ Advanced settings':'▸ Ajustes avanzados','▾ Advanced settings':'▾ Ajustes avanzados',
+ 'Game mode':'Modo de juego','Easy':'Fácil','Realism':'Realismo','Fuel price':'Precio combustible','CO₂ price':'Precio CO₂','Pax load':'Carga pax','Cargo load':'Carga cargo','Loss tolerance':'Tolerancia de pérdida','Include flights exceeding 24hr':'Incluir vuelos de más de 24 h','Training':'Entrenamiento','Fuel (0-3)':'Combustible (0-3)','CO₂ (0-5)':'CO₂ (0-5)','Repair (0-5)':'Reparación (0-5)','Wear (0-5)':'Desgaste (0-5)','Large (0-6)':'Grande (0-6)','Heavy (0-6)':'Pesada (0-6)','Fuel mod (-10%)':'Mod. combustible (-10%)','4x speed (boost)':'Velocidad 4x (bono)','CO₂ mod (-10%)':'Mod. CO₂ (-10%)','Max A/C filter':'Filtro máx. aviones','Trips/day cap (optional)':'Tope de viajes/día (opcional)','Cargo price unit (lbs)':'Unidad de precio de carga (lbs)',
+ 'Download CSV':'Descargar CSV','Results appear here':'Los resultados aparecen aquí','Select aircraft + origin':'Selecciona aeronave + origen',
+ '+10% speed':'+10% velocidad','No':'No','Yes':'Sí','Cargo':'Carga','Pax':'Pax','Select aircraft':'Selecciona una aeronave','Select origin':'Selecciona un origen',
+ 'routes':'rutas','calibrate cargo price unit':'calibra la unidad de precio de carga','demand':'demanda','cargo L/H demand estimated from pax matrix':'demanda de carga L/H estimada desde la matriz pax',
+ 'Demand':'Demanda','Config':'Configuración','Tickets':'Tarifas','aircraft':'aviones','t/d':'v/d','Market':'Mercado','Revenue':'Ingresos','Fuel':'Combustible',
+ 'Full demand needs':'Demanda total necesita','more':'más','for':'para','real speed':'velocidad real','1.5× speed boost':'bono 1.5× velocidad',
+ 'departures/day':'salidas/día','same as':'igual a','but':'pero','fewer planes to buy':'aviones menos que comprar','flight':'vuelo',
+ 'deplete demand evenly':'agotar demanda parejo','deplete Y/J/F demand evenly':'agotar demanda Y/J/F parejo',
+ 'A-check':'Revisión A','Repair':'Reparación','Cost/trip':'Costo/viaje','Profit/trip':'Ganancia/viaje','(est.)':'(est.)','total':'total','No routes':'Sin rutas','Maximise ':'Maximizar',
+ 'Loading planes & airports…':'Cargando aviones y aeropuertos…','Loading…':'Cargando…'
+};
+const ES_PH={'d428j, a350, cessna…':'d428j, a350, cessna…','ICAO / city':'ICAO / ciudad','Filter dest…':'Filtrar destino…','Auto':'Auto','—':'—'};
+function t(s){return LANG==='es'&&ES[s]?ES[s]:s}
+function applyLang(){
+  const sel='#incl24Txt,.side h3,.side label.lbl,.seg button,.btn-max,.adv-toggle,#cfgAlgo option,#bonus option,#realism option,#tpd option[value="0"],#btnCsv,.tabs button,.hdr a.nav,.empty';
+  document.querySelectorAll(sel).forEach(el=>{
+    if(el.children.length) return;
+    if(el.dataset.en===undefined) el.dataset.en=el.textContent;
+    el.textContent=t(el.dataset.en);
+  });
+  document.querySelectorAll('input[placeholder]').forEach(el=>{
+    if(el.dataset.enph===undefined) el.dataset.enph=el.getAttribute('placeholder');
+    el.setAttribute('placeholder',LANG==='es'&&ES_PH[el.dataset.enph]?ES_PH[el.dataset.enph]:el.dataset.enph);
+  });
+  if(rows.length) renderCards();
+}
+/* cargo uses L/H priorities instead of the pax seat orders */
+function syncAlgoOptions(){
+  const sel=$('cfgAlgo'); if(!sel) return;
+  const opts=MODE==='cargo'
+    ?[['auto','Auto'],['LH','L > H'],['HL','H > L'],['Lonly','L Only'],['Honly','H Only']]
+    :[['auto','Auto'],['FJY','F > J > Y'],['FYJ','F > Y > J'],['JFY','J > F > Y'],['JYF','J > Y > F'],['YFJ','Y > F > J'],['YJF','Y > J > F'],['Y','Y Only'],['J','J Only'],['F','F Only'],['spread','Spread'],['custom','Custom (my config)']];
+  sel.innerHTML=opts.map(o=>'<option value="'+o[0]+'" data-en="'+o[1]+'">'+t(o[1])+'</option>').join('');
+  syncCustomCfg();
+}
+/* v2.5: show/hide custom config inputs when 'custom' algo is selected (pax only) */
+function syncCustomCfg(){
+  const sel=$('cfgAlgo'); if(!sel) return;
+  const div=$('customCfg'); if(!div) return;
+  const isCustom = (sel.value==='custom') && (MODE!=='cargo');
+  div.classList.toggle('hide', !isCustom);
+  if(isCustom){
+    const p=planeIdx>=0?ALL[planeIdx]:null;
+    const cap=p?(p.capacity||0):0;
+    const note=$('customCfgNote');
+    if(note && cap) note.textContent='Y + 2\u00d7J + 3\u00d7F \u2264 '+cap+' (capacity)';
+  }
+}
+
+
+function buildEmptyHtml(){
+  const realism=+$('realism').value===1;
+  const plane=ALL[planeIdx];
+  const rwyN=plane?(+plane.rwy||0):0;
+  const range=plane?(+plane.range||0):0;
+  const reasons=[];
+  const badOrig=SELECTED.filter(h=>{const a=AIR_BY[h.icao]; return realism&&rwyN>0&&a&&(a.rwy||0)<rwyN;});
+  if(badOrig.length){
+    reasons.push({
+      title_es:'La ruta no cumple con la longitud de pista necesaria para el avión seleccionado',
+      title_en:'Routes do not meet the runway length required for the selected aircraft',
+      detail_es: badOrig.map(h=>{
+        const a=AIR_BY[h.icao];
+        return h.icao+' tiene '+(a.rwy||0)+' ft y el avión necesita '+rwyN+' ft (modo Realism).';
+      }).join(' '),
+      detail_en: badOrig.map(h=>{
+        const a=AIR_BY[h.icao];
+        return h.icao+' has '+(a.rwy||0)+' ft; aircraft needs '+rwyN+' ft (Realism mode).';
+      }).join(' ')
+    });
+  }
+  const sk=window.__skip||{}; const skipRange=sk.skipRange||0, skipDestRwy=sk.skipDestRwy||0, skipNoStop=sk.skipNoStop||0, skipTime=sk.skipTime||0;
+  if(skipRange>0){
+    reasons.push({
+      title_es:'Las rutas no cumplen con la distancia máxima de cobertura del avión seleccionado',
+      title_en:'Routes exceed the maximum coverage distance of the selected aircraft',
+      detail_es:'Alcance '+range+' km (hasta '+(range*2)+' km con escala). Se descartaron '+skipRange+' destinos fuera de ese límite.',
+      detail_en:'Range '+range+' km (up to '+(range*2)+' km with stopover). '+skipRange+' destinations were out of range.'
+    });
+  }
+  if(typeof skipDestRwy==='number'&&skipDestRwy>0&&!badOrig.length){
+    reasons.push({
+      title_es:'Los destinos no cumplen con la longitud de pista necesaria para el avión seleccionado',
+      title_en:'Destinations do not meet the runway length required for the selected aircraft',
+      detail_es:'En Realism se filtraron '+skipDestRwy+' destinos con pista menor a '+rwyN+' ft.',
+      detail_en:'In Realism, '+skipDestRwy+' destinations with runway under '+rwyN+' ft were filtered out.'
+    });
+  }
+  if(typeof skipNoStop==='number'&&skipNoStop>0){
+    reasons.push({
+      title_es:'No hay escala válida dentro del alcance del avión para esas distancias',
+      title_en:'No valid stopover within aircraft range for those distances',
+      detail_es:'Rutas que superan el alcance directo ('+range+' km) necesitan un hub intermedio; no se encontró para '+skipNoStop+' destinos.',
+      detail_en:'Routes beyond direct range ('+range+' km) need a stopover hub; none found for '+skipNoStop+' destinations.'
+    });
+  }
+  if(typeof skipTime==='number'&&skipTime>0){
+    const minT=$('minT')?$('minT').value:'', maxT=$('maxT')?$('maxT').value:'';
+    reasons.push({
+      title_es:'Las rutas no cumplen con el rango de tiempo de vuelo seleccionado',
+      title_en:'Routes do not meet the selected flight-time window',
+      detail_es:'Filtro de tiempo: '+minT+'–'+maxT+' h. Se excluyeron '+skipTime+' rutas fuera de esa ventana (en Realism el vuelo es más lento que en Easy).',
+      detail_en:'Time filter: '+minT+'–'+maxT+' h. '+skipTime+' routes were outside that window (Realism is slower than Easy).'
+    });
+  }
+  if(!SELECTED.length){
+    reasons.push({
+      title_es:'No hay hub de origen seleccionado',
+      title_en:'No origin hub selected',
+      detail_es:'Elige al menos un hub en Origen para buscar rutas.',
+      detail_en:'Select at least one origin hub to search routes.'
+    });
+  }
+  if(!plane){
+    reasons.push({
+      title_es:'No hay avión seleccionado',
+      title_en:'No aircraft selected',
+      detail_es:'Selecciona un avión para calcular rutas.',
+      detail_en:'Select an aircraft to calculate routes.'
+    });
+  }
+  if(!reasons.length){
+    reasons.push({
+      title_es:'No se encontraron rutas con los parámetros actuales',
+      title_en:'No routes found with the current parameters',
+      detail_es:'Prueba ampliar distancia/tiempo, cambiar a Easy, o usar un hub con pista más larga.',
+      detail_en:'Try widening distance/time filters, switch to Easy, or use a hub with a longer runway.'
+    });
+  }
+  const es=document.documentElement.lang==='es'||(window.__LANG==='es')||($('btnLang')&&/ES/i.test($('btnLang').textContent));
+  // also check lang toggle state if exists
+  const useEs = (typeof LANG!=='undefined'&&LANG==='es') || (typeof lang!=='undefined'&&lang==='es') || !!document.querySelector('.lang-es, [data-lang="es"].on');
+  const esMode = (window.GARO_LANG==='es') || useEs;
+  // Prefer ES if page shows Spanish labels
+  let spanish=false;
+  try{
+    const o=$('stats')||document.body;
+    spanish = !!(window.__ES) || (typeof ES_MODE!=='undefined'&&ES_MODE) || document.body.getAttribute('data-lang')==='es';
+    if($('btnLang')&&/EN/i.test($('btnLang').textContent)) spanish=true; // button shows EN means UI is ES
+    if($('btnLang')&&/ES/i.test($('btnLang').textContent)&&$('btnLang').textContent.trim()==='ES') spanish=false;
+  }catch(e){}
+  // Simple: if t('No routes') returns Spanish
+  const noR = (typeof t==='function')?t('No routes'):'No routes';
+  spanish = noR==='Sin rutas' || noR.toLowerCase().includes('sin');
+
+  let html='<div class="empty-warn">';
+  reasons.forEach(r=>{
+    html+='<b>'+(spanish?r.title_es:r.title_en)+'</b>';
+    html+='<div>'+(spanish?r.detail_es:r.detail_en)+'</div>';
+  });
+  html+='<div class="hint">'+(spanish
+    ?'Ajusta origen, modo Easy/Realism, distancia o tiempo e intenta de nuevo.'
+    :'Adjust origin, Easy/Realism mode, distance or time and try again.')+'</div></div>';
+  return html;
 }
 
 function renderCards(){
   rows.sort((a,b)=> SORT==='trip' ? (b.profit-a.profit) : (b.profitDayAc-a.profitDayAc));
   const show=rows.slice(0,200);
-  if(!show.length){$('cards').innerHTML='<div class="empty">No routes</div>';return}
+  if(!show.length){$('cards').innerHTML=buildEmptyHtml();return}
   const isCargo=MODE==='cargo';
   $('cards').innerHTML=show.map((r,i)=>{
     const oHub=esc(r.oCity||r.oIcao), oC=esc(r.oCountry||'');
@@ -555,44 +996,51 @@ function renderCards(){
     let demCfgTix;
     if(isCargo){
       demCfgTix=
-        '<div class="line dem-line"><span class="dim">Demand</span> '+
+        '<div class="line dem-line"><span class="dim">'+t('Demand')+'</span> '+
           '<span class="pill y big">L '+(r.dem.L||0).toLocaleString()+'</span> '+
           '<span class="pill j big">H '+(r.dem.H||0).toLocaleString()+'</span>'+
-          (r.dem.est?' <span class="dim">(est.)</span>':'')+'</div>'+
-        '<div class="line"><span class="dim">Config</span> '+
+          (r.dem.est?' <span class="dim">'+t('(est.)')+'</span>':'')+'</div>'+
+        '<div class="line"><span class="dim">'+t('Config')+'</span> '+
           '<span class="pill y">L '+(r.cfg.lPct!=null?r.cfg.lPct:Math.round(100*(r.cfg.L||0)/Math.max(1,(r.cfg.L||0)+(r.cfg.H||0))))+'%</span> '+
           '<span class="pill j">H '+(r.cfg.hPct!=null?r.cfg.hPct:Math.round(100*(r.cfg.H||0)/Math.max(1,(r.cfg.L||0)+(r.cfg.H||0))))+'%</span> '+
           '<span class="dim">('+Math.round(r.cfg.L||0).toLocaleString()+' / '+Math.round(r.cfg.H||0).toLocaleString()+' lbs)</span></div>'+
-        '<div class="line"><span class="dim">Tickets</span> '+
-          '<span class="pill y">L $'+((r.tix.optimal.L||0).toFixed(2))+'</span> '+
-          '<span class="pill j">H $'+((r.tix.optimal.H||0).toFixed(2))+'</span></div>';
+        '<div class="line"><span class="dim">'+t('Tickets')+'</span> '+
+          '<span class="pill y">L $'+((r.tix.optimal.L||0)/100).toFixed(2)+'</span> '+
+          '<span class="pill j">H $'+((r.tix.optimal.H||0)/100).toFixed(2)+'</span></div>';
     }else{
+      /* v2.5: in custom config mode, show fill% per class after the seat count */
+      const cf=r.customFill;
+      const fillPill=(cls,seats,pct)=>'<span class="pill '+cls+'">'+cls.toUpperCase()+' '+seats+(cf?' <span class="dim">('+pct+'%)</span>':'')+'</span>';
       demCfgTix=
-        '<div class="line dem-line"><span class="dim">Demand</span> '+
+        '<div class="line dem-line"><span class="dim">'+t('Demand')+'</span> '+
           '<span class="pill y big">Y '+r.dem.y+'</span> '+
           '<span class="pill j big">J '+r.dem.j+'</span> '+
           '<span class="pill f big">F '+r.dem.f+'</span></div>'+
-        '<div class="line"><span class="dim">Config</span> '+
-          '<span class="pill y">Y '+r.cfg.y+'</span> '+
-          '<span class="pill j">J '+r.cfg.j+'</span> '+
-          '<span class="pill f">F '+r.cfg.f+'</span></div>'+
-        '<div class="line"><span class="dim">Tickets</span> '+
+        '<div class="line"><span class="dim">'+t('Config')+'</span> '+
+          fillPill('y',r.cfg.y,cf?cf.y:0)+' '+
+          fillPill('j',r.cfg.j,cf?cf.j:0)+' '+
+          fillPill('f',r.cfg.f,cf?cf.f:0)+'</div>'+
+        '<div class="line"><span class="dim">'+t('Tickets')+'</span> '+
           '<span class="pill y">Y '+Math.round(r.tix.optimal.y||0)+'</span> '+
           '<span class="pill j">J '+Math.round(r.tix.optimal.j||0)+'</span> '+
           '<span class="pill f">F '+Math.round(r.tix.optimal.f||0)+'</span></div>';
     }
 
+    /* simple notice: why 1×2 not 2×1, placed in the card-top empty space */
+    const notice=routeNotice(r,isCargo);
+
     return '<div class="card" data-i="'+i+'">'+
       '<div class="card-top">'+
         '<div class="card-left">'+
           '<div class="route-line">'+routeHtml+'</div>'+
-          '<div class="route-meta"><b>'+r.km.toLocaleString()+' km</b> · '+r.time+
-            ' · Market <b class="mkt">'+mkt+'</b> · RWY '+(r.rwy||'—')+' · Hub '+hubc+'</div>'+
+          '<div class="route-meta"><b>'+r.km.toLocaleString()+' km</b>'+(r.stop?' <span class="dim">('+t('total')+' '+r.kmTot.toLocaleString()+' km)</span>':'')+' · '+r.time+
+            ' · '+t('Market')+' <b class="mkt">'+mkt+'</b> · RWY '+(r.rwy||'—')+' · Hub '+hubc+'</div>'+
+          notice+
         '</div>'+
         '<div class="card-right">'+
           '<div class="ac-big">'+r.acNeed+'</div>'+
-          '<div class="ac-lbl">aircraft</div>'+
-          '<div class="ac-tpd">'+r.tpd+' t/d</div>'+
+          '<div class="ac-lbl">'+t('aircraft')+'</div>'+
+          '<div class="ac-tpd">'+r.tpd+' '+t('t/d')+'</div>'+
         '</div>'+
       '</div>'+
       '<div class="card-mid">'+
@@ -601,37 +1049,135 @@ function renderCards(){
           '<div class="line"><span class="money">'+money(r.profit)+'/t</span> · <span class="money">'+money(r.profitDayAc)+'/d/ac</span></div>'+
         '</div>'+
         '<div class="col econ">'+
-          '<div>Revenue <b class="money">'+money(r.revenue)+'</b></div>'+
-          '<div>Fuel (est.) <b>'+money(r.fuelCost)+'</b></div>'+
-          '<div>A-check <b>'+money(r.acheck)+'</b></div>'+
-          '<div>Repair <b>'+money(r.repair)+'</b></div>'+
-          '<div>Cost/trip <b>'+money(r.cost)+'</b></div>'+
-          '<div>Profit/trip <b class="money">'+money(r.profit)+'</b></div>'+
+          '<div>'+t('Revenue')+' <b class="money">'+money(r.revenue)+'</b></div>'+
+          '<div>'+t('Fuel')+' <b>'+money(r.fuelCost)+'</b></div>'+
+          '<div>CO₂ <b>'+money(r.co2Cost)+'</b></div>'+
+          '<div>'+t('A-check')+' <b>'+money(r.acheck)+'</b></div>'+
+          '<div>'+t('Repair')+' <b>'+money(r.repair)+'</b></div>'+
+          '<div>'+t('Cost/trip')+' <b>'+money(r.cost)+'</b></div>'+
+          '<div>'+t('Profit/trip')+' <b class="money">'+money(r.profit)+'</b></div>'+
         '</div>'+
       '</div>'+
     '</div>';
   }).join('');
 }
 
-$('btnSearch').onclick=doSearch;
+/* simple route notice: explains why 1×2 not 2×1, and the even-depletion goal */
+function routeNotice(r,isCargo){
+  const ac=r.acNeed||1, tpd=r.tpd||1;
+  const departures=ac*tpd;  /* total departures per day = same regardless of split */
+  /* alt: 2 ac × 1 t/d = same departures but 2 planes to buy */
+  const altAc=departures;  /* if 1 t/d per plane, need = departures planes */
+  const altTpd=1;
+  const saved=altAc-ac;  /* planes saved by using fewer planes × more trips */
+  const modeLbl=r.realism?t('Realism'):t('Easy');
+  const speedNote=r.realism?t('real speed'):t('1.5× speed boost');
+  const h=(r.h||0).toFixed(1);
+
+  if(isCargo){
+    const cfgL=r.cfg.lPct!=null?r.cfg.lPct:Math.round(100*(r.cfg.L||0)/Math.max(1,(r.cfg.L||0)+(r.cfg.H||0)));
+    const cfgH=r.cfg.hPct!=null?r.cfg.hPct:100-cfgL;
+    return '<div class="route-notice">ℹ '+ac+' '+t('aircraft')+' × '+tpd+' '+t('t/d')+' = '+departures+' '+t('departures/day')+
+      ' ('+t('same as')+' '+altAc+' '+t('aircraft')+' × '+altTpd+' '+t('t/d')+', '+t('but')+' '+saved+' '+t('fewer planes to buy')+')'+
+      ' · '+h+'h '+t('flight')+' ('+modeLbl+', '+speedNote+')'+
+      ' · '+t('Config')+' L'+cfgL+'%/H'+cfgH+'% → '+t('deplete demand evenly')+'</div>';
+  }
+
+  const y=r.cfg.y||0, j=r.cfg.j||0, f=r.cfg.f||0;
+  return '<div class="route-notice">ℹ '+ac+' '+t('aircraft')+' × '+tpd+' '+t('t/d')+' = '+departures+' '+t('departures/day')+
+    ' ('+t('same as')+' '+altAc+' '+t('aircraft')+' × '+altTpd+' '+t('t/d')+', '+saved+' '+t('fewer planes to buy')+')'+
+    ' · '+h+'h '+t('flight')+' ('+modeLbl+', '+speedNote+')'+
+    ' · '+t('Config')+' Y'+y+'/J'+j+'/F'+f+' → '+t('deplete Y/J/F demand evenly')+'</div>';
+}
+
+
+let _searchTimer=null;
+function scheduleSearch(){
+  if(planeIdx<0||!SELECTED.length) return;
+  clearTimeout(_searchTimer);
+  _searchTimer=setTimeout(function(){ try{ doSearch(); }catch(e){} }, 400);
+}
+/* search auto */
+['ci','minD','maxD','minT','maxT','cfgAlgo','tpd','acPer','maxAc','realism','fuelPrice','co2Price','paxLoad','cargoLoad','lossTol','incl24','trFuel','trCo2','trRepair','trWear','trLarge','trHeavy','fuelMod','co2Mod','fourx','bonus','tpdCap','cargoUnit','cfgYcustom','cfgJcustom','cfgFcustom'].forEach(function(id){
+  var el=$(id); if(!el) return;
+  el.addEventListener('change', scheduleSearch);
+  el.addEventListener('input', scheduleSearch);
+});
+/* v2.5: toggle custom config inputs visibility when cfgAlgo changes */
+$('cfgAlgo').addEventListener('change', syncCustomCfg);
+
 $('btnCsv').onclick=()=>{
   if(!rows.length)return;
-  const h=['origin','dest_icao','dest','country','km','time','stop','dem_y','dem_j','dem_f','cfg_y','cfg_j','cfg_f','tpd','ac','cd','profit_trip','profit_day_ac'];
-  const lines=[h.join(',')];
-  rows.forEach(r=>lines.push([r.oIcao,r.dIcao,r.dest,r.dCountry,r.km,r.time,r.stop?r.stop.icao:'',r.dem.y,r.dem.j,r.dem.f,r.cfg.y,r.cfg.j,r.cfg.f,r.tpd,r.acNeed,r.cd,Math.round(r.profit),Math.round(r.profitDayAc)].join(',')));
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.download='garo_pax.csv';a.click();
+  const q=v=>{
+    if(v==null||v===undefined) return '""';
+    return '"'+String(v).replace(/"/g,'""')+'"';
+  };
+  const es=(LANG==='es');
+  const h=es?[
+    'avion','modo','ci',
+    'origen_icao','origen_iata','origen_ciudad','origen_pais',
+    'parada_icao','parada_iata','parada_ciudad','parada_pais',
+    'destino_icao','destino_iata','destino_ciudad','destino_pais',
+    'km','tiempo',
+    'dem_y','dem_j','dem_f','dem_L','dem_H',
+    'cfg_y','cfg_j','cfg_f','cfg_L_pct','cfg_H_pct',
+    'fill_y_pct','fill_j_pct','fill_f_pct',
+    'vuelos_dia','aviones_ruta','cd_por_vuelo',
+    'profit_viaje','profit_dia_avion','costo_viaje','costo_fuel','costo_co2','km_total',
+    'rwy','costo_hub','ingreso_viaje','fuel_lbs','co2_kg','revision_a','reparacion'
+  ]:[
+    'aircraft','mode','ci',
+    'origin_icao','origin_iata','origin_city','origin_country',
+    'stop_icao','stop_iata','stop_city','stop_country',
+    'dest_icao','dest_iata','dest_city','dest_country',
+    'km','time',
+    'dem_y','dem_j','dem_f','dem_L','dem_H',
+    'cfg_y','cfg_j','cfg_f','cfg_L_pct','cfg_H_pct',
+    'fill_y_pct','fill_j_pct','fill_f_pct',
+    'tpd','ac_need','cd_per_flight',
+    'profit_trip','profit_day_ac','cost_trip','fuel_cost','co2_cost','km_total',
+    'rwy','hub_cost','income_trip','fuel_lbs','co2_kg','a_check','repair'
+  ];
+  const linesCsv=[h.join(',')];
+  rows.forEach(r=>{
+    const oAir=AIR_BY[r.oIcao]||{};
+    const dAir=AIR_BY[r.dIcao]||{};
+    const s=r.stop||null;
+    const sAir=s?(AIR_BY[s.icao]||s):{};
+    const stopCity=s?cityLabel(sAir):'';
+    const stopCo=s?(s.country||sAir.country||''):'';
+    linesCsv.push([
+      r.plane||'', MODE, r.ci,
+      r.oIcao||'', oAir.iata||'', r.oCity||'', r.oCountry||'',
+      s?(s.icao||''):'', sAir.iata||'', stopCity, stopCo,
+      r.dIcao||'', dAir.iata||'', r.dest||'', r.dCountry||'',
+      r.km, r.time,
+      (r.dem&&r.dem.y)||0, (r.dem&&r.dem.j)||0, (r.dem&&r.dem.f)||0,
+      (r.dem&&r.dem.L)||0, (r.dem&&r.dem.H)||0,
+      (r.cfg&&r.cfg.y)||0, (r.cfg&&r.cfg.j)||0, (r.cfg&&r.cfg.f)||0,
+      (r.cfg&&r.cfg.lPct)!=null?r.cfg.lPct:'', (r.cfg&&r.cfg.hPct)!=null?r.cfg.hPct:'',
+      r.customFill?(r.customFill.y||0):'', r.customFill?(r.customFill.j||0):'', r.customFill?(r.customFill.f||0):'',
+      r.tpd, r.acNeed, r.cd,
+      Math.round(r.profit||0), Math.round(r.profitDayAc||0),
+      Math.round(r.cost||0), Math.round(r.fuelCost||0), Math.round(r.co2Cost||0), r.kmTot,
+      r.rwy||'', r.hubCost!=null?r.hubCost:'',
+      Math.round(r.revenue||0), Math.round(r.fuelLbs||0), Math.round(r.co2Kg||0), Math.round(r.acheck||0), Math.round(r.repair||0)
+    ].map(q).join(','));
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+linesCsv.join('\n')],{type:'text/csv;charset=utf-8'}));
+  a.download=es?('garo_'+(MODE||'pax')+'_rutas_es.csv'):('garo_'+(MODE||'pax')+'_routes_en.csv');
+  a.click();
 };
+
 $('btnAlign').onclick=()=>{
-  // set CI so flight time supports max TPD roughly — keep CI 200 for short, lower for long
-  if(planeIdx<0)return;
-  const range=ALL[planeIdx].range||3000;
-  const targetH=7.5; // mid
-  // leave as user tool: set 200 default
-  $('ci').value=200;
+  ALIGN=!ALIGN; $('btnAlign').classList.toggle('on',ALIGN);
+  scheduleSearch();
 };
 
 $('btnLang').onclick=()=>{
   LANG=LANG==='en'?'es':'en';$('btnLang').textContent=LANG==='en'?'ES':'EN';
+  document.documentElement.lang=LANG; applyLang();
 };
 
 async function load(){
@@ -648,7 +1194,8 @@ async function load(){
     ]);
     ALL=pl; AIRPORTS=ap; ICAO_IDX=idx;
     AIR_BY={}; for(const a of ap) AIR_BY[a.icao]=a;
-    AP_COUNT=ap.length||3907;
+    AP_COUNT=Object.keys(idx).length||ap.length||3907; /* matrix is indexed by icao_idx.json, not by airports.json length */
+    syncAlgoOptions(); applyLang();
     $('loader').classList.add('hide');
     $('stats').textContent='Planes '+ALL.length+' · Airports '+AP_COUNT+' · loading demand…';
     // self-tests
@@ -660,16 +1207,76 @@ async function load(){
   }
 }
 async function loadDemand(){
+  /* file name is pax_demand.bin.gz; works whether the server sends raw gzip bytes or already-decoded bytes */
   const resp=await fetch('pax_demand.bin.gz');
   if(!resp.ok) throw new Error('demand missing');
-  const ds=new DecompressionStream('gzip');
-  DEM_BUF=await new Response(resp.body.pipeThrough(ds)).arrayBuffer();
-  // verify OMDB-OOMS
+  const raw=await resp.arrayBuffer();
+  const u8=new Uint8Array(raw);
+  if(u8[0]===0x1f&&u8[1]===0x8b){
+    if(typeof DecompressionStream==='undefined') throw new Error('browser without DecompressionStream (use a recent Chrome/Edge/Firefox/Safari)');
+    DEM_BUF=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }else DEM_BUF=raw;
+  const expected=AP_COUNT*(AP_COUNT-1)/2*6;
+  if(DEM_BUF.byteLength!==expected) console.warn('demand matrix size mismatch',DEM_BUF.byteLength,'expected',expected);
   const d=getPaxDemand('OMDB','OOMS');
   console.log('selftest OMDB-OOMS demand', d, d&&d.y===1046?'OK':'check');
-  $('stats').textContent='Planes '+ALL.length+' · AM4 demand ready · '+Math.round(DEM_BUF.byteLength/1e6)+' MB';
+  $('stats').textContent='Planes '+ALL.length+' · AM4 demand ready · '+Math.round(DEM_BUF.byteLength/1e6)+' MB'; scheduleSearch();
 }
 load();
+</script>
+
+<!-- Z.ai chat assistant widget -->
+<button id="zai-fab" title="Ask Z.ai" onclick="document.getElementById('zai-panel').classList.toggle('open')">✦</button>
+<div id="zai-panel">
+  <div id="zai-head"><span class="dot"></span> Z.ai Assistant <button class="close" onclick="document.getElementById('zai-panel').classList.remove('open')">&times;</button></div>
+  <div id="zai-msgs"></div>
+  <form id="zai-form" onsubmit="return zaiSend(event)">
+    <input id="zai-input" placeholder="Ask about routes, planes, AM4..." autocomplete="off"/>
+    <button id="zai-send" type="submit">Send</button>
+  </form>
+</div>
+<script>
+/* Z.ai chat — talks to Netlify Function /api/chat (server keeps API key secure) */
+const ZAI_HIST=[];
+const ZAI_SYS = "You are the GARO Finder AI assistant for Airline Manager 4 (AM4). You help users with: route planning (pax Y/J/F, cargo L/H, charter), aircraft selection, ticket pricing, fuel/CO2/A-check costs, profit optimization, and how to use the GARO Finder tool. Be concise and practical. The tool is at v"+(typeof APP_VERSION!=='undefined'?APP_VERSION:'2.5.1')+". Key tips: (1) 'AC per route' empty = auto-calculate planes from demand; (2) 'Maximise' buttons reset to AM4Help defaults; (3) CI 200 = fastest, lower CI = cheaper fuel; (4) Cargo uses L (large, 0.7×cap) and H (heavy, 1.0×cap) classes; (5) Charter uses contribution-based scoring. Answer in the user's language (detect from their message).";
+function zaiAdd(role,text){
+  const m=document.createElement('div');
+  m.className='zai-msg '+role;
+  m.textContent=text;
+  document.getElementById('zai-msgs').appendChild(m);
+  document.getElementById('zai-msgs').scrollTop=1e9;
+  return m;
+}
+async function zaiSend(e){
+  e.preventDefault();
+  const inp=document.getElementById('zai-input');
+  const txt=inp.value.trim(); if(!txt) return false;
+  inp.value='';
+  zaiAdd('user',txt);
+  ZAI_HIST.push({role:'user',content:txt});
+  const sendBtn=document.getElementById('zai-send');
+  sendBtn.disabled=true;
+  const typing=zaiAdd('bot','');
+  typing.innerHTML='<div class="zai-typing"><span></span><span></span><span></span></div>';
+  try{
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'system',content:ZAI_SYS},...ZAI_HIST.slice(-8)]})});
+    if(!res.ok){const err=await res.text(); throw new Error(err||'HTTP '+res.status);}
+    const data=await res.json();
+    const reply=data.reply||data.content||data.message||'(empty response)';
+    typing.remove();
+    zaiAdd('bot',reply);
+    ZAI_HIST.push({role:'assistant',content:reply});
+  }catch(err){
+    typing.remove();
+    zaiAdd('sys','⚠ Could not reach Z.ai. If running locally, the chat needs Netlify Functions. Error: '+err.message);
+  }finally{
+    sendBtn.disabled=false;
+    inp.focus();
+  }
+  return false;
+}
+/* Open chat when clicking the header Z.ai button */
+document.getElementById('btnZai').onclick=function(){document.getElementById('zai-panel').classList.toggle('open');if(!ZAI_HIST.length)zaiAdd('bot','Hi! I am the Z.ai assistant built into GARO Finder. Ask me anything about AM4 routes, aircraft, or how to use this tool.');};
 </script>
 </body>
 </html>

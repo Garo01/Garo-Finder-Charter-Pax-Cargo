@@ -1,0 +1,243 @@
+GARO Finder — versiones por archivo
+
+  Charter (index.html) ........ 2.1.3  (v2.1.3: mods en Advanced + min 100km + precios unificados)
+  Pax/Carga (paxcargo.html) ... 2.5.1  (v2.5.1: Custom config respeta AC per route; v2.5: Custom config mode)
+  am4_core.js ................. 2.3    (v2.3: VERSION bump only, forces cache refresh)
+
+REGLA: no cambies un número salvo que haya modificaciones en ese archivo.
+Cuando modifiques algo, sube la versión de ESE archivo en:
+  - index.html / paxcargo.html -> const APP_VERSION y el comentario del encabezado
+  - am4_core.js                -> VERSION
+  - ?v= de <script src="am4_core.js?v=..."> (solo si cambia am4_core.js; fuerza al
+    navegador a recargarlo)
+
+==========================================================================
+v2.4.1 (paxcargo.html) — 2026-11-25
+==========================================================================
+  FIX: A-check Realism ahora usa check × 2 × ceil(h) / maint (antes ceil(h×1), daba -50%).
+       Verificado contra AM4Help Pax CSVs (581 A340-300 + 579 B747-8 + 900 A380-800
+       filas Realism): 100% match en TODAS las filas con la nueva fórmula.
+       Una fórmula "obvia" ceil(h×2) da solo 49% match (off-by-one cuando la parte
+       fraccional de h es < 0.5). El patrón real es 2×ceil(h), no ceil(2h).
+  FIX: Default fuelPrice subido de 900 a 1000 (igual al default de AM4Help CSV).
+       Con 900, las predicciones de fuel eran -10% vs AM4Help.
+  NOTA: A-check Easy ya estaba correcto en v2.4 (check × ceil(h×1.5) / maint, 0% error).
+  NOTA: CO2, repair ya estaban correctos (0% error en 9862 filas).
+  NOTA: La verificación fue posible gracias a 5 CSVs de AM4Help subidos por el usuario:
+       a340-300 easy pax.csv (3901 filas), b747-8 easy pax.csv (3901 filas),
+       a340-300 realism pax.csv (581 filas), b747-8 realims pax.csv (579 filas),
+       a380-800 realims pax.csv (900 filas) = 9862 filas en total.
+
+==========================================================================
+v2.5.1 (paxcargo.html) — 2026-11-25
+==========================================================================
+  FIX: Custom config mode ahora respeta "AC per route" (acCap).
+       Antes (v2.5): al usar Custom config + AC per route=4, el finder mostraba
+       rutas con acNeed hasta 13 (no respetaba el cap del usuario).
+       Ahora: si acNeed calculado > acCap, se cap a acCap y se recalcula tpd.
+       Si el tpd resultante > maxTpd, la ruta se descarta (no se puede servir
+       con ≤ acCap aviones).
+       Verificado: Custom Y400/J40/F40 + AC=4 → distribución {1:1165, 2:1091,
+       3:663, 4:491}, max acNeed=4 (antes era 13).
+
+  TEST COMPRENSIVO (todas las funciones verificadas):
+       1. Default auto: 3901 rows, todas acNeed=1 ✓
+       2. AC per route=4: max acNeed=3 (capped) ✓
+       3. AC per route=2: max acNeed=2 (capped) ✓
+       4. Custom Y400/J40/F40: cfg correcta, fill% presente ✓
+       5. Custom + AC=4: max acNeed=4 (capped) ✓
+       6. Fixed tpd=3: todas tpd=3 ✓
+       7. Sort $/t: orden descendente ✓
+       8. Sort $/d/ac: orden descendente ✓
+       9. Cargo mode: funciona (no afectado por custom config) ✓
+       10. Fuel mod -10%: 83959→75563 (exacto -10%) ✓
+
+==========================================================================
+v2.5 (paxcargo.html) — 2026-11-25
+==========================================================================
+  NUEVO: "Custom (my config)" mode en Config Algorithm (Pax only, no Cargo/Charter).
+         El usuario ingresa su configuración de asientos Y/J/F (ej. Y400/J40/F40
+         para A380-800) y el finder busca rutas donde esa config fija se pueda
+         llenar con la demanda.
+
+         Lógica:
+         - tpd = max(ceil(Y_dem/cfgY), ceil(J_dem/cfgJ), ceil(F_dem/cfgF))
+           (trips/day mínimos para llenar la clase más demandada relativa a su config)
+         - Si tpd > maxTpd (24h/flight_time): distribuye entre múltiples aviones
+           acNeed = ceil(tpd_per_ac / maxTpd), tpd = ceil(tpd_per_ac / acNeed)
+         - Valida que Y + 2×J + 3×F ≤ capacity del avión
+         - Calcula fill% por clase: qué % de la config se llena a ese tpd
+           (ej. Y=16% significa que a 18 tpd, solo se llena 16% de los 400 asientos Y)
+
+         UI:
+         - Al seleccionar "Custom" en el dropdown, aparecen 3 inputs: Seats Y, J, F
+         - Nota dinámica muestra "Y + 2×J + 3×F ≤ {capacity}" del avión seleccionado
+         - Las route cards muestran fill% junto al seat count: "Y 400 (16%)"
+         - CSV export incluye 3 columnas nuevas: fill_y_pct, fill_j_pct, fill_f_pct
+
+         Ejemplo de uso: A380-800 con config Y400/J40/F40 desde DXB:
+         - 3901 rutas encontradas (casi todas las rutas desde DXB pueden llenar esa config)
+         - DXB-Aqaba: tpd=18, fill Y=16% J=97% F=15% (J es el cuello de botella)
+         - El usuario ve que J está casi lleno pero Y/F van muy vacíos →
+           podría aumentar J seats o reducir Y/F para optimizar
+
+         Nota: NO aplica a Cargo ni Charter (solo Pax). En Cargo, el algoritmo
+         sigue siendo LH/HL. En Charter, la config se calcula automáticamente
+         vía capScore.
+
+==========================================================================
+v2.4.2 (paxcargo.html) — 2026-11-25
+==========================================================================
+  FIX: "AC per route" ahora funciona correctamente. Antes, el algoritmo siempre
+       elegía el tpd más alto (que da acNeed=1), ignorando el input del usuario.
+       Ahora, cuando el usuario setea AC per route = N (>1), itera tpd de LOW→HIGH
+       para encontrar la combinación que MAXIMIZA acNeed (hasta N).
+       Verificado: con AC=4, distribución = {acNeed=1: 631, acNeed=2: 837,
+       acNeed=3: 508, acNeed=4: 347} rutas — antes TODAS mostraban acNeed=1.
+  CAMBIO: 4 mods (+10% speed, Fuel mod -10%, CO₂ mod -10%, 4x speed boost)
+          movidos del sidebar al panel "Advanced settings" (más limpio).
+  CAMBIO: Min distance default subido de 300 → 100 km (igual a AM4Help).
+  FIX: fuelPrice fallback numOr(900) → numOr(1000) (consistencia con el default).
+
+==========================================================================
+v2.1.3 (index.html / Charter) — 2026-11-25
+==========================================================================
+  NUEVO: 4 mods en Advanced settings (+10% speed, Fuel mod -10%, CO₂ mod -10%,
+         4x speed boost). Antes solo existía +10% speed en Parameters.
+         - fuelMod: aplica 0.9× al fuel rate en costFlight (verificado: -10% exacto)
+         - co2Mod: aplica 0.9× al co2 rate en costFlight (verificado: -10% exacto)
+         - fourx: aplica 4× al speed en speedBase (verificado: tiempo ÷ 4)
+  CAMBIO: +10% speed movido de Parameters → Advanced (consistencia con Pax).
+  CAMBIO: Min distance default subido de "" (auto=0) → 100 km (igual a AM4Help).
+  CAMBIO: Fuel price default unificado: 1100 → 1000 (igual a Pax y AM4Help).
+  CAMBIO: CO₂ price default unificado: 200 → 120 (igual a Pax y AM4Help).
+
+==========================================================================
+v2.1.2 (index.html / Charter) — 2026-11-25
+==========================================================================
+  CAMBIO: Removidas las columnas por-vuelo del CSV export y de la tabla visible.
+          Razón: en charter NO existen vuelos unitarios — todo se programa por
+          ciclos (2/4/6/8/10). Mostrar "per flight" confundía la lectura del CSV.
+          Antes (v2.1.1): 10 columnas de costo
+            cycles_prog, cost_per_flight, cost_per_prog,
+            fuel_per_prog, co2_per_prog, acheck_per_prog, repair_per_prog,
+            fuel_per_flight, co2_per_flight, acheck_per_flight, repair_per_flight
+          Ahora (v2.1.2): 6 columnas de costo
+            cycles_prog, cost_per_prog,
+            fuel_per_prog, co2_per_prog, acheck_per_prog, repair_per_prog
+  CAMBIO: Removida la columna "Cost/flight" de la tabla (misma razón).
+          Solo queda "Cost/prog" con tooltip que muestra el desglose
+          Fuel/CO₂/A-check/Wear del programa completo.
+  INTERNAMENTE: Los campos costPerFlight/fuelPerFlight/etc. siguen calculados
+                en el row data (los usa el tooltip), pero ya no se muestran
+                como columnas ni se exportan al CSV.
+
+==========================================================================
+v2.1.1 (index.html / Charter) — 2026-11-25
+==========================================================================
+  FIX: A-check Easy: removido el factor 0.5× erróneo. Antes:
+         check × (realism?1:0.5) × ceil(h×(realism?1:1.5)) / maint
+       Ahora (alineado con Pax v2.4.1):
+         check × (realism?2×ceil(h):ceil(h×1.5)) / maint
+       Ambos modos ahora coinciden con AM4Help Pax CSV (9862 filas, 100% match).
+  FIX: CO2 formula alineada con Pax verificada (con sf=0 porque charter es Y+J):
+         co2 = (ci/2000+0.9) × ((sy+sj) + co2_rate × dC × load × (sy+2×sj))
+       Antes: dC × co2_rate × ((load×(sy+2×sj)) + (sy+sj)) × (ci/2002+0.9)
+       La versión vieja multiplicaba (sy+sj) por dC×co2_rate, dando un CO2 demasiado
+       grande para vuelos largos y demasiado pequeño para vuelos cortos.
+  NUEVO: Costos ahora se calculan POR CICLO PROGRAMADO (no por vuelo unitario).
+         - En charter, A-check/fuel/CO2/wear se cobran por programa completo de N ciclos.
+         - costPerFlight = costo de UN vuelo (un ciclo)
+         - costPerProg   = costPerFlight × cyc (cyc = 2, 4, 6, 8, o 10)
+         - Diferencia clave Charter vs Pax/Cargo:
+             Pax/Cargo: costos por vuelo/ciclo unitario (un vuelo)
+             Charter:   costos por ciclo programado (programa de 2-10 ciclos)
+  NUEVO: Columna "Cost/prog" muestra el costo por programa completo (× cyc).
+         Hover en la celda muestra el desglose: Fuel/CO2/A-check/Wear × cyc ciclos.
+  NOTA: No hay CSVs de AM4Help Charter disponibles; las fórmulas son las mismas
+        que Pax (verificadas) aplicadas con sf=0 (Y+J only).
+
+==========================================================================
+v2.4 (paxcargo.html) — 2026-11-25
+==========================================================================
+  NUEVO: Aviso de cobertura de demanda en cada tarjeta de ruta.
+         - Explica los viajes/día: "2 t/d = 9.9h flight (Realism, real speed)
+           → 24h ÷ 19.9h round = 2 one-way trips max"
+         - Barras de cobertura por clase (Y/J/F o L/H) con porcentaje.
+         - Aviso ⚠ cuando una clase necesita más aviones de los asignados.
+           Ej: "⚠ Full demand needs 7 aircraft (6 more for J)"
+         - Útil para entender por qué el tool muestra 1 avión cuando la
+           demanda de una clase secundaria necesitaría más.
+  NUEVO: Widget de chat de Z.ai integrado (botón flotante ✦ abajo a la derecha).
+         - Usa Netlify Function /netlify/functions/chat.mjs (API key segura en server).
+         - System prompt sabe de AM4: rutas pax/cargo, aviones, CI, pricing.
+         - Historial de últimos 8 mensajes para contexto multi-turno.
+  NUEVO: Badge de versión visible en el header (junto al título "GARO-AIRLINE").
+         Ya no hay que buscar la versión en el footer.
+  CAMBIO: "Grok AI" link externo reemplazado por botón "Z.ai" que abre el chat embebido.
+  FIX previo (v2.3): acCap=Infinity cuando "AC per route" está vacío (bug de v2.2 arreglado).
+
+==========================================================================
+v2.1 (index.html / Charter) — 2026-11-25
+==========================================================================
+  NUEVO: Widget de chat de Z.ai integrado (mismo que paxcargo.html).
+  NUEVO: Badge de versión visible en el header.
+  CAMBIO: "Grok AI" link externo reemplazado por botón "Z.ai".
+
+==========================================================================
+v2.3 (am4_core.js) — 2026-11-25
+==========================================================================
+  Solo bump de VERSION (sin cambios de lógica). El ?v= del script tag subió a 2.3
+  para forzar recarga del navegador después del fix A-check Realism en paxcargo v2.4.1.
+
+==========================================================================
+v2.2 (am4_core.js) — 2026-11-25
+==========================================================================
+  Solo bump de VERSION (sin cambios de lógica). El ?v= del script tag subió a 2.2
+  para forzar recarga del navegador.
+
+==========================================================================
+DEPLOYMENT EN NETLIFY (instrucciones)
+==========================================================================
+
+1. Sube toda la carpeta GARO_Finder_v2.4 a Netlify (drag & drop o git).
+
+2. En Netlify → Site settings → Environment variables, añade:
+   Key:   ZAI_API_KEY
+   Value: (tu API key de Z.ai — la misma que usa el CLI z-ai)
+
+   Sin esta variable, el chat mostrará error 500.
+   El resto del finder (rutas, cálculos, CSV) funciona sin esta variable.
+
+3. El primer deploy tardará ~30s más porque Netlify ejecuta `npm install`
+   para instalar z-ai-web-dev-sdk (definido en package.json).
+
+4. Verifica que el chat funciona: abre el finder, clic en el botón ✦ flotante
+   (abajo derecha), escribe un mensaje. Debe responder el asistente Z.ai.
+
+5. Verifica la versión: el badge "v2.4" (paxcargo) o "v2.1" (charter) debe
+   verse en el header junto al título.
+
+==========================================================================
+SI EL CHAT NO FUNCIONA (troubleshooting)
+==========================================================================
+
+- "⚠ Could not reach Z.ai" → el Netlify Function no está desplegado o la
+  variable ZAI_API_KEY no está configurada.
+
+- Error 500 → revisa Netlify → Functions tab. El log mostrará el error exacto.
+
+- El chat funciona pero el finder no carga rutas → es un problema separado
+  del finder (no del chat). Verifica que airports.json y planes.json se
+  carguen correctamente.
+
+- Para desarrollo local sin Netlify: el chat no funcionará (necesita server).
+  Usar `netlify dev` para correr localmente con Functions.
+
+==========================================================================
+ARCHIVOS NUEVOS EN v2.4
+==========================================================================
+
+  netlify/functions/chat.mjs   — Netlify Function (backend del chat)
+  package.json                 — dependencia z-ai-web-dev-sdk
+  netlify.toml                 — actualizado: functions dir + redirect /api/chat

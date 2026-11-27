@@ -1,0 +1,9 @@
+{
+  "name": "garo-finder",
+  "version": "2.4.0",
+  "description": "GARO Airline Manager 4 Finder — Pax, Cargo, Charter + Z.ai assistant",
+  "private": true,
+  "dependencies": {
+    "z-ai-web-dev-sdk": "^0.0.18"
+  }
+}

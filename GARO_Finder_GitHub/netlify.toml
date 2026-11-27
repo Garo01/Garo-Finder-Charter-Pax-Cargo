@@ -1,6 +1,7 @@
 [build]
   publish = "."
-  command = "echo 'Static site — no build'"
+  command = "npm install"
+  functions = "netlify/functions"
 
 [[headers]]
   for = "/*.bin.gz"
@@ -12,6 +13,11 @@
   for = "/*.json"
   [headers.values]
     Cache-Control = "public, max-age=3600"
+
+[[redirects]]
+  from = "/api/chat"
+  to = "/.netlify/functions/chat"
+  status = 200
 
 [[redirects]]
   from = "/charter"
